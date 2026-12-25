@@ -6,7 +6,9 @@ A silly Christmas jungle game: baby elephants fling baby primates through the tr
 
 **Play:** https://swinglebells.christmas
 
-Pull back anywhere and let go to toss. Tap in the air to let go of vines or use a special move. ## Files
+Pull back anywhere and let go to toss. Tap in the air to let go of vines or use a special move.
+
+## Files
 
 - `index.html`: the page
 - `assets/css/style.css`: the styling
