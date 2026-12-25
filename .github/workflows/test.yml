@@ -19,12 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repository.
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Node.js.
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
 
@@ -40,7 +40,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         if: ${{ !cancelled() }}
-        uses: ctrf-io/github-test-reporter@fdea40942e2afa76f3e6c21a5c411f934c2a0404  # v1.6.0
+        uses: ctrf-io/github-test-reporter@v1.6.0
         with:
           fail-rate-report: true
           flaky-rate-report: true
