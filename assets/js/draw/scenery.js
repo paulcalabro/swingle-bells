@@ -43,20 +43,14 @@ const HOME_PALETTE = [
 ];
 
 /**
- * Paints the scenery behind a level once, to be reused for every frame.
+ * Paints the sky, the sun or moon, and the stars.
+ * @param {!CanvasRenderingContext2D} ctx
  * @param {!Array<(string|number)>} palette
- * @param {number} seed
- * @param {boolean=} isHome
- * @return {!HTMLCanvasElement}
+ * @param {(boolean|undefined)} isHome
+ * @param {function():number} random
+ * @param {number} groundY
  */
-function paintBackdrop(palette, seed, isHome) {
-  const buffer = document.createElement('canvas');
-  buffer.width = view.width * view.pixelRatio;
-  buffer.height = view.height * view.pixelRatio;
-  const ctx = buffer.getContext('2d');
-  const random = createRandom(seed + 7);
-  ctx.scale(view.pixelRatio, view.pixelRatio);
-  const groundY = view.offsetY + GROUND_Y * view.scale;
+function paintSky(ctx, palette, isHome, random, groundY) {
   const sky = ctx.createLinearGradient(0, 0, 0, groundY);
   sky.addColorStop(0, palette[0]);
   sky.addColorStop(0.55, palette[1]);
@@ -85,112 +79,151 @@ function paintBackdrop(palette, seed, isHome) {
         ctx, sunX + 16 * view.scale, sunY - 8 * view.scale, sunRadius * 0.86,
         '#d9ead2');
   }
+}
 
-  // Canopy layers
-  [[3, 0.5, 95, 60], [4, 0.66, 75, 46], [5, 0.8, 60, 38]].forEach(
-      ([colorIndex, level, bumpHeight, bumpWidth], layer) => {
-        const layerY = view.offsetY + level * WORLD_HEIGHT * view.scale;
-        const bumps = [];
-        for (let x = -60; x < view.width + 60;
-             x += bumpWidth * view.scale * 0.62) {
-          const y = layerY + (random() - 0.5) * bumpHeight * view.scale * 0.6;
-          bumps.push([
-            x, y, bumpWidth * view.scale * (0.5 + random() * 0.5),
-            bumpHeight * view.scale * (0.35 + random() * 0.3)
-          ]);
-        }
-        if (snowLevel) {
-          ctx.fillStyle = '#fff';
-          ctx.globalAlpha =
-              [0, 0.22, 0.38, 0.5][snowLevel] * (1 - layer * 0.22);
-          ctx.beginPath();
-          for (const [x, y, radiusX, radiusY] of bumps) {
-            ctx.moveTo(x + radiusX, y - (2 + snowLevel * 2) * view.scale);
-            ctx.ellipse(
-                x, y - (2 + snowLevel * 2) * view.scale, radiusX, radiusY, 0, 0,
-                TAU);
-          }
-          ctx.fill();
-          ctx.globalAlpha = 1;
-        }
-        ctx.fillStyle = palette[colorIndex];
-        ctx.fillRect(0, layerY, view.width, view.height - layerY);
-        for (const [x, y, radiusX, radiusY] of bumps) {
-          fillEllipse(ctx, x, y, radiusX, radiusY, palette[colorIndex]);
-        }
-        for (let i = 0; i < Math.ceil(view.width / (230 * view.scale)); i++) {
-          const x = (i + random()) * 230 * view.scale;
-          const palmY = layerY - (50 + random() * 70) * view.scale;
-          strokeLine(
-              ctx,
-              [
-                x, layerY + 40 * view.scale, x + 10 * view.scale,
-                (palmY + layerY) / 2, x + (random() - 0.5) * 30 * view.scale,
-                palmY
-              ],
-              (9 - layer) * view.scale, palette[colorIndex]);
-          for (let frond = 0; frond < 8; frond++) {
-            drawLeaf(
-                ctx, x, palmY, (46 + random() * 16) * view.scale,
-                frond / 8 * TAU + random() * 0.3, palette[colorIndex], 0.16);
-          }
-        }
-      });
-
-  // Framing trees
-  for (const side of [0, 1]) {
-    const x = side ? view.offsetX + WORLD_WIDTH * view.scale - 10 * view.scale :
-                     view.offsetX + 10 * view.scale;
-    const direction = side ? 1 : -1;
-    const trunkWidth = 82 * view.scale;
-    if (isHome) {
-      continue;
-    }
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(x, -5);
-    ctx.lineTo(x, groundY - 60 * view.scale);
-    ctx.quadraticCurveTo(
-        x, groundY + 4 * view.scale, x - direction * 24 * view.scale,
-        groundY + 30 * view.scale);
-    ctx.lineTo(
-        x + direction * (trunkWidth + 40 * view.scale),
-        groundY + 30 * view.scale);
-    ctx.quadraticCurveTo(
-        x + direction * trunkWidth, groundY, x + direction * trunkWidth,
-        groundY - 80 * view.scale);
-    ctx.lineTo(x + direction * trunkWidth, -5);
-    ctx.closePath();
-    const bark = ctx.createLinearGradient(x, 0, x + direction * trunkWidth, 0);
-    bark.addColorStop(0, palette[5]);
-    bark.addColorStop(0.12, palette[4]);
-    bark.addColorStop(1, palette[6]);
-    ctx.fillStyle = bark;
-    ctx.fill();
-    ctx.clip();
-    for (let i = 0; i < 26; i++) {
-      const barkX = x + direction * random() * trunkWidth;
-      const barkY = random() * groundY;
-      strokeLine(
-          ctx,
-          [
-            barkX, barkY, barkX + 4 * view.scale, barkY + 24 * view.scale,
-            barkX, barkY + 50 * view.scale
-          ],
-          2.5 * view.scale, '#0002');
-    }
-    ctx.restore();
-    for (let i = 0; i < 9; i++) {
+/**
+ * Paints the palm trees that stand out of a layer of the canopy.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {string} color
+ * @param {number} layer
+ * @param {number} layerY
+ * @param {function():number} random
+ */
+function paintPalms(ctx, color, layer, layerY, random) {
+  for (let i = 0; i < Math.ceil(view.width / (230 * view.scale)); i++) {
+    const x = (i + random()) * 230 * view.scale;
+    const palmY = layerY - (50 + random() * 70) * view.scale;
+    strokeLine(
+        ctx,
+        [
+          x, layerY + 40 * view.scale, x + 10 * view.scale,
+          (palmY + layerY) / 2, x + (random() - 0.5) * 30 * view.scale, palmY
+        ],
+        (9 - layer) * view.scale, color);
+    for (let frond = 0; frond < 8; frond++) {
       drawLeaf(
-          ctx, x + direction * (6 + random() * 30) * view.scale,
-          i / 9 * groundY * 0.9 + random() * 30,
-          (24 + random() * 16) * view.scale,
-          (side ? Math.PI : 0) + (random() - 0.5) * 1.4 + (side ? -0.3 : 0.3),
-          i % 2 ? palette[5] : palette[6]);
+          ctx, x, palmY, (46 + random() * 16) * view.scale,
+          frond / 8 * TAU + random() * 0.3, color, 0.16);
     }
   }
+}
 
-  // Ground
+/**
+ * Paints one layer of the canopy.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {!Array<(string|number)>} palette
+ * @param {!Array<number>} shape
+ * @param {number} layer
+ * @param {function():number} random
+ */
+function paintCanopyLayer(ctx, palette, shape, layer, random) {
+  const [colorIndex, level, bumpHeight, bumpWidth] = shape;
+  const layerY = view.offsetY + level * WORLD_HEIGHT * view.scale;
+  const bumps = [];
+  for (let x = -60; x < view.width + 60; x += bumpWidth * view.scale * 0.62) {
+    const y = layerY + (random() - 0.5) * bumpHeight * view.scale * 0.6;
+    bumps.push([
+      x, y, bumpWidth * view.scale * (0.5 + random() * 0.5),
+      bumpHeight * view.scale * (0.35 + random() * 0.3)
+    ]);
+  }
+  if (snowLevel) {
+    ctx.fillStyle = '#fff';
+    ctx.globalAlpha = [0, 0.22, 0.38, 0.5][snowLevel] * (1 - layer * 0.22);
+    ctx.beginPath();
+    for (const [x, y, radiusX, radiusY] of bumps) {
+      ctx.moveTo(x + radiusX, y - (2 + snowLevel * 2) * view.scale);
+      ctx.ellipse(
+          x, y - (2 + snowLevel * 2) * view.scale, radiusX, radiusY, 0, 0, TAU);
+    }
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = palette[colorIndex];
+  ctx.fillRect(0, layerY, view.width, view.height - layerY);
+  for (const [x, y, radiusX, radiusY] of bumps) {
+    fillEllipse(ctx, x, y, radiusX, radiusY, palette[colorIndex]);
+  }
+  paintPalms(ctx, palette[colorIndex], layer, layerY, random);
+}
+
+/**
+ * Traces the outline of a trunk that widens into the ground.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {number} x
+ * @param {number} direction
+ * @param {number} trunkWidth
+ * @param {number} groundY
+ */
+function traceTrunk(ctx, x, direction, trunkWidth, groundY) {
+  ctx.beginPath();
+  ctx.moveTo(x, -5);
+  ctx.lineTo(x, groundY - 60 * view.scale);
+  ctx.quadraticCurveTo(
+      x, groundY + 4 * view.scale, x - direction * 24 * view.scale,
+      groundY + 30 * view.scale);
+  ctx.lineTo(
+      x + direction * (trunkWidth + 40 * view.scale),
+      groundY + 30 * view.scale);
+  ctx.quadraticCurveTo(
+      x + direction * trunkWidth, groundY, x + direction * trunkWidth,
+      groundY - 80 * view.scale);
+  ctx.lineTo(x + direction * trunkWidth, -5);
+  ctx.closePath();
+}
+
+/**
+ * Paints the tree at the left (0) or right (1) edge of a level.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {!Array<(string|number)>} palette
+ * @param {number} side
+ * @param {function():number} random
+ * @param {number} groundY
+ */
+function paintFramingTree(ctx, palette, side, random, groundY) {
+  const x = side ? view.offsetX + WORLD_WIDTH * view.scale - 10 * view.scale :
+                   view.offsetX + 10 * view.scale;
+  const direction = side ? 1 : -1;
+  const trunkWidth = 82 * view.scale;
+  ctx.save();
+  traceTrunk(ctx, x, direction, trunkWidth, groundY);
+  const bark = ctx.createLinearGradient(x, 0, x + direction * trunkWidth, 0);
+  bark.addColorStop(0, palette[5]);
+  bark.addColorStop(0.12, palette[4]);
+  bark.addColorStop(1, palette[6]);
+  ctx.fillStyle = bark;
+  ctx.fill();
+  ctx.clip();
+  for (let i = 0; i < 26; i++) {
+    const barkX = x + direction * random() * trunkWidth;
+    const barkY = random() * groundY;
+    strokeLine(
+        ctx,
+        [
+          barkX, barkY, barkX + 4 * view.scale, barkY + 24 * view.scale, barkX,
+          barkY + 50 * view.scale
+        ],
+        2.5 * view.scale, '#0002');
+  }
+  ctx.restore();
+  for (let i = 0; i < 9; i++) {
+    drawLeaf(
+        ctx, x + direction * (6 + random() * 30) * view.scale,
+        i / 9 * groundY * 0.9 + random() * 30,
+        (24 + random() * 16) * view.scale,
+        (side ? Math.PI : 0) + (random() - 0.5) * 1.4 + (side ? -0.3 : 0.3),
+        i % 2 ? palette[5] : palette[6]);
+  }
+}
+
+/**
+ * Paints the ground, the grass, and the snow on it.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {!Array<(string|number)>} palette
+ * @param {function():number} random
+ * @param {number} groundY
+ */
+function paintGround(ctx, palette, random, groundY) {
   ctx.fillStyle = palette[6];
   ctx.beginPath();
   ctx.moveTo(0, groundY);
@@ -216,6 +249,15 @@ function paintBackdrop(palette, seed, isHome) {
     drawDrift(ctx, -20, view.width / view.scale + 20, 3, 9);
     ctx.restore();
   }
+}
+
+/**
+ * Paints the big leaves in the bottom corners.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {!Array<(string|number)>} palette
+ * @param {function():number} random
+ */
+function paintCornerLeaves(ctx, palette, random) {
   for (const side of [0, 1]) {
     for (let i = 0; i < 11; i++) {
       const edgeX = side ? view.width : 0;
@@ -225,6 +267,33 @@ function paintBackdrop(palette, seed, isHome) {
           i % 2 ? palette[5] : palette[4], 0.2);
     }
   }
+}
+
+/**
+ * Paints the scenery behind a level once, to be reused for every frame.
+ * @param {!Array<(string|number)>} palette
+ * @param {number} seed
+ * @param {boolean=} isHome
+ * @return {!HTMLCanvasElement}
+ */
+function paintBackdrop(palette, seed, isHome) {
+  const buffer = document.createElement('canvas');
+  buffer.width = view.width * view.pixelRatio;
+  buffer.height = view.height * view.pixelRatio;
+  const ctx = buffer.getContext('2d');
+  const random = createRandom(seed + 7);
+  ctx.scale(view.pixelRatio, view.pixelRatio);
+  const groundY = view.offsetY + GROUND_Y * view.scale;
+  paintSky(ctx, palette, isHome, random, groundY);
+  [[3, 0.5, 95, 60], [4, 0.66, 75, 46], [5, 0.8, 60, 38]].forEach(
+      (shape, layer) => paintCanopyLayer(ctx, palette, shape, layer, random));
+  for (const side of [0, 1]) {
+    if (!isHome) {
+      paintFramingTree(ctx, palette, side, random, groundY);
+    }
+  }
+  paintGround(ctx, palette, random, groundY);
+  paintCornerLeaves(ctx, palette, random);
   return buffer;
 }
 
@@ -290,13 +359,26 @@ export function drawFireflies(left, right) {
   }
 }
 
+/** The scenery, painted once and reused. */
+let backdrop = null;
+
 /**
  * Paints the backdrop again for the current screen.
  */
 export function refreshBackdrop() {
   if (view.width) {
-    game.backdrop = game.mode === 'home' ?
+    backdrop = game.mode === 'home' ?
         paintBackdrop(HOME_PALETTE, 3, 1) :
         paintBackdrop(PALETTES[game.level.kind], game.levelIndex + 20);
+  }
+}
+
+/**
+ * Draws the scenery that was painted last.
+ * @param {!CanvasRenderingContext2D} ctx
+ */
+export function drawBackdrop(ctx) {
+  if (backdrop) {
+    ctx.drawImage(backdrop, 0, 0);
   }
 }

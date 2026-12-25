@@ -95,24 +95,11 @@ const GIFT_COLORS = [
 ];
 
 /**
- * Draws Santa in the sleigh.
+ * Draws Santa, who waves.
  * @param {!CanvasRenderingContext2D} ctx
- * @param {number} x
- * @param {number} y
- * @param {number} angle
  * @param {number} time
  */
-function drawSleigh(ctx, x, y, angle, time) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-  fillEllipse(ctx, -16, -21, 15, 15, '#8a5a34');
-  fillEllipse(ctx, -17, -23, 13, 13, '#a9733f');
-  strokeLine(ctx, [-20, -35, -12, -36], 4, '#6f4323');
-  drawGift(ctx, -7, -37, 0.3, 1, GIFT_COLORS[0]);
-  drawGift(ctx, -25, -36, -0.3, 0.95, GIFT_COLORS[1]);
-
-  // Santa
+function drawSanta(ctx, time) {
   fillEllipse(ctx, 7, -18, 12.5, 14, '#a91c33');
   fillEllipse(ctx, 6.5, -19, 11.8, 13.2, '#d8293f');
   strokeLine(ctx, [-4, -13, 17, -13], 4, '#2b2030');
@@ -138,8 +125,13 @@ function drawSleigh(ctx, x, y, angle, time) {
   strokeLine(
       ctx, [23.8 + wave * 0.36, -41, 24 + wave * 0.4, -43], 7.5, '#fff8ec');
   fillCircle(ctx, 24.5 + wave * 0.5, -47, 4, '#239a72');
+}
 
-  // The sleigh
+/**
+ * Draws the side of the sleigh, and its runners.
+ * @param {!CanvasRenderingContext2D} ctx
+ */
+function drawSleighBody(ctx) {
   ctx.fillStyle = '#a91c33';
   ctx.beginPath();
   ctx.moveTo(-36, -24);
@@ -170,6 +162,27 @@ function drawSleigh(ctx, x, y, angle, time) {
   }
   strokeLine(ctx, [-34, 12, 24, 12], 3.4, '#ffd23f');
   strokeLine(ctx, [24, 12, 38, 12, 38, 1], 3.4, '#ffd23f');
+}
+
+/**
+ * Draws Santa in the sleigh.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {number} x
+ * @param {number} y
+ * @param {number} angle
+ * @param {number} time
+ */
+function drawSleigh(ctx, x, y, angle, time) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  fillEllipse(ctx, -16, -21, 15, 15, '#8a5a34');
+  fillEllipse(ctx, -17, -23, 13, 13, '#a9733f');
+  strokeLine(ctx, [-20, -35, -12, -36], 4, '#6f4323');
+  drawGift(ctx, -7, -37, 0.3, 1, GIFT_COLORS[0]);
+  drawGift(ctx, -25, -36, -0.3, 0.95, GIFT_COLORS[1]);
+  drawSanta(ctx, time);
+  drawSleighBody(ctx);
   ctx.restore();
 }
 
@@ -183,6 +196,107 @@ let lastRide = -1;
 export function scheduleSanta() {
   homeOpenedAt = game.clock;
   lastRide = -1;
+}
+
+/**
+ * The path across the sky: its height and its angle at an x position.
+ * @param {number} left
+ * @param {number} right
+ * @param {boolean} isWide
+ * @return {{getY: function(number): number, getAngle: function(number):
+ *     number}}
+ */
+function createFlightPath(left, right, isWide) {
+  const middle = (left + right) / 2;
+  const getFlightY = (x) => {
+    const fromMiddle = (x - middle) / (right - left);
+    return (isWide ? 92 : 78) + fromMiddle * fromMiddle * 24 +
+        sin(x * 0.02 + game.clock * 1.5) * 3;
+  };
+  const getFlightAngle = (x) =>
+      Math.atan2(getFlightY(x + 12) - getFlightY(x - 12), 24);
+
+  return {getY: getFlightY, getAngle: getFlightAngle};
+}
+
+/**
+ * Draws the stardust behind the sleigh.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {!Object} flight
+ */
+function drawStardust(ctx, flight) {
+  for (let i = 0; i < 34; i++) {
+    const scatter = getFraction(sin(i * 91.7) * 431.3);
+    const x = flight.sleighX - 34 * flight.scale - i * 7.5 * flight.scale;
+    const fade = 1 - i / 34;
+    if (x < flight.left - 20 || x > flight.right + 20) {
+      continue;
+    }
+    ctx.globalAlpha = fade * (0.5 + 0.5 * sin(game.clock * 9 + i * 2));
+    drawStar(
+        ctx, x, flight.getY(x) + (scatter - 0.3) * 18 * flight.scale + i * 0.55,
+        (1.2 + scatter * 2) * flight.scale, i % 3 ? '#ffe27a' : '#ffffff',
+        game.clock * 2 + i);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/**
+ * Draws the presents that Santa drops.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {!Object} flight
+ */
+function drawDroppedGifts(ctx, flight) {
+  for (let i = 0; i < 3; i++) {
+    const dropAt = 0.24 + i * 0.2;
+    const fallTime = (flight.progress - dropAt) * flight.duration;
+    if (fallTime <= 0 || fallTime > 3.2) {
+      continue;
+    }
+    const giftX =
+        flight.left - 60 + dropAt * flight.span - flight.length * 0.15;
+    const giftY = flight.getY(giftX) + fallTime * 42 + fallTime * fallTime * 16;
+    ctx.globalAlpha = Math.min(1, 3.2 - fallTime);
+    drawGift(
+        ctx, giftX + sin(fallTime * 3) * 7, giftY, sin(fallTime * 3) * 0.5,
+        flight.scale * 1.15, GIFT_COLORS[(i + flight.ride + 4) % 4]);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/**
+ * Draws the reindeer, the reins, and the sleigh.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {!Object} flight
+ */
+function drawTeam(ctx, flight) {
+  const reindeerX =
+      [1, 2, 3].map((i) => flight.sleighX + (26 + i * 55) * flight.scale);
+  ctx.strokeStyle = '#7a2434';
+  ctx.lineWidth = 2 * flight.scale;
+  ctx.beginPath();
+  ctx.moveTo(
+      flight.sleighX + 20 * flight.scale,
+      flight.getY(flight.sleighX) - 22 * flight.scale);
+  for (const x of reindeerX) {
+    ctx.quadraticCurveTo(
+        x - 28 * flight.scale,
+        flight.getY(x - 28 * flight.scale) + 2 * flight.scale,
+        x + 13 * flight.scale, flight.getY(x) - 3 * flight.scale);
+  }
+  ctx.stroke();
+  reindeerX.forEach((x, i) => {
+    ctx.save();
+    ctx.translate(x, flight.getY(x));
+    ctx.scale(flight.scale, flight.scale);
+    drawReindeer(ctx, 0, 0, flight.getAngle(x), game.clock + i * 0.35, i === 2);
+    ctx.restore();
+  });
+  ctx.save();
+  ctx.translate(flight.sleighX, flight.getY(flight.sleighX));
+  ctx.scale(flight.scale, flight.scale);
+  drawSleigh(ctx, 0, 0, flight.getAngle(flight.sleighX), game.clock);
+  ctx.restore();
 }
 
 /**
@@ -212,69 +326,23 @@ export function drawSantaRide(ctx, left, right) {
   if (progress > 1.35) {
     return;
   }
-  const middle = (left + right) / 2;
-  const getFlightY = (x) => {
-    const fromMiddle = (x - middle) / (right - left);
-    return (isWide ? 92 : 78) + fromMiddle * fromMiddle * 24 +
-        sin(x * 0.02 + game.clock * 1.5) * 3;
-  };
-  const getFlightAngle = (x) =>
-      Math.atan2(getFlightY(x + 12) - getFlightY(x - 12), 24);
-  const sleighX = left - 60 + progress * span - length * 0.15;
-  const time = game.clock;
 
-  // Stardust and dropped presents
-  for (let i = 0; i < 34; i++) {
-    const scatter = getFraction(sin(i * 91.7) * 431.3);
-    const x = sleighX - 34 * scale - i * 7.5 * scale;
-    const fade = 1 - i / 34;
-    if (x < left - 20 || x > right + 20) {
-      continue;
-    }
-    ctx.globalAlpha = fade * (0.5 + 0.5 * sin(time * 9 + i * 2));
-    drawStar(
-        ctx, x, getFlightY(x) + (scatter - 0.3) * 18 * scale + i * 0.55,
-        (1.2 + scatter * 2) * scale, i % 3 ? '#ffe27a' : '#ffffff',
-        time * 2 + i);
-  }
-  ctx.globalAlpha = 1;
-  for (let i = 0; i < 3; i++) {
-    const dropAt = 0.24 + i * 0.2;
-    const fallTime = (progress - dropAt) * duration;
-    if (fallTime <= 0 || fallTime > 3.2) {
-      continue;
-    }
-    const giftX = left - 60 + dropAt * span - length * 0.15;
-    const giftY = getFlightY(giftX) + fallTime * 42 + fallTime * fallTime * 16;
-    ctx.globalAlpha = Math.min(1, 3.2 - fallTime);
-    drawGift(
-        ctx, giftX + sin(fallTime * 3) * 7, giftY, sin(fallTime * 3) * 0.5,
-        scale * 1.15, GIFT_COLORS[(i + ride + 4) % 4]);
-    ctx.globalAlpha = 1;
-  }
+  const sleighX = left - 60 + progress * span - length * 0.15;
+  const flight = {
+    left,
+    right,
+    scale,
+    length,
+    span,
+    duration,
+    ride,
+    progress,
+    sleighX,
+    ...createFlightPath(left, right, isWide),
+  };
+  drawStardust(ctx, flight);
+  drawDroppedGifts(ctx, flight);
   if (progress <= 1.2) {
-    const reindeerX = [1, 2, 3].map((i) => sleighX + (26 + i * 55) * scale);
-    ctx.strokeStyle = '#7a2434';
-    ctx.lineWidth = 2 * scale;
-    ctx.beginPath();
-    ctx.moveTo(sleighX + 20 * scale, getFlightY(sleighX) - 22 * scale);
-    for (const x of reindeerX) {
-      ctx.quadraticCurveTo(
-          x - 28 * scale, getFlightY(x - 28 * scale) + 2 * scale,
-          x + 13 * scale, getFlightY(x) - 3 * scale);
-    }
-    ctx.stroke();
-    reindeerX.forEach((x, i) => {
-      ctx.save();
-      ctx.translate(x, getFlightY(x));
-      ctx.scale(scale, scale);
-      drawReindeer(ctx, 0, 0, getFlightAngle(x), time + i * 0.35, i === 2);
-      ctx.restore();
-    });
-    ctx.save();
-    ctx.translate(sleighX, getFlightY(sleighX));
-    ctx.scale(scale, scale);
-    drawSleigh(ctx, 0, 0, getFlightAngle(sleighX), time);
-    ctx.restore();
+    drawTeam(ctx, flight);
   }
 }

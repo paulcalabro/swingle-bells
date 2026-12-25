@@ -106,9 +106,11 @@ export function drawVine(ctx, vine, index) {
  * Draws a mushroom, squashed for a moment after a bounce.
  * @param {!CanvasRenderingContext2D} ctx
  * @param {!Array<number>} mushroom
+ * @param {number} index
  */
-export function drawMushroom(ctx, mushroom) {
-  const bounce = Math.max(0, 1 - (game.clock - (mushroom.bouncedAt || -9)) * 3);
+export function drawMushroom(ctx, mushroom, index) {
+  const bounce =
+      Math.max(0, 1 - (game.clock - (game.mushroomBounces[index] || -9)) * 3);
   const squash = 1 - 0.35 * bounce * cos(bounce * 9);
   ctx.save();
   ctx.translate(mushroom[0], mushroom[1] + 12);

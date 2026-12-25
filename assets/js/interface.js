@@ -8,8 +8,8 @@ import {LEVEL_SPOTS, toTreeX, toTreeY, TREE_SCALE} from './draw/tree.js';
 import {GROUND_Y, KIND_NAMES, LEVELS, WORLD_HEIGHT, WORLD_WIDTH} from './levels.js';
 import {clamp} from './math.js';
 import {canvas, getElement} from './page.js';
-import {countBells, save} from './progress.js';
-import {game, view} from './state.js';
+import {countBells, getLevelsDone, getResult, hasEveryResult, isEveryLevelDone} from './progress.js';
+import {game, updateView, view} from './state.js';
 
 /**
  * Updates the text and buttons around the canvas.
@@ -24,7 +24,7 @@ export function updateInterface() {
   }
   getElement('game-toolbar').style.justifyContent = isHome ? 'flex-end' : '';
   if (isHome) {
-    const allDone = save.n >= 15;
+    const allDone = isEveryLevelDone();
     const litCount = countBells();
     getElement('title-tagline').textContent = allDone ?
         'Merry Christmas!' :
@@ -32,17 +32,17 @@ export function updateInterface() {
         `Powered by peanuts and poor judgement\n${litCount} of 45 lights lit` :
         'Powered by peanuts and poor judgement';
     getElement('play-button').textContent = allDone ? 'Play again' :
-        save.n                                      ? 'Keep going' :
+        getLevelsDone()                             ? 'Keep going' :
                                                       'Play';
     [...getElement('level-buttons').children].forEach((button, index) => {
-      button.disabled = index > save.n;
+      button.disabled = index > getLevelsDone();
       button.setAttribute(
           'aria-label',
           `Level ${index + 1}, ${LEVELS[index].name}, ${
               KIND_NAMES[LEVELS[index].kind]}${
-              index > save.n    ? ', locked' :
-                  save.r[index] ? `, ${save.r[index].s} of 3 bells` :
-                                  ''}`);
+              index > getLevelsDone() ? ', locked' :
+                  getResult(index) ? `, ${getResult(index).bells} of 3 bells` :
+                                     ''}`);
     });
     getElement('game-tip').textContent = '';
     return;
@@ -82,7 +82,7 @@ function getBellIcon(isRung) {
 export function showWinPanel() {
   const bellCount = game.bells.filter((bell) => bell.isRung).length;
   const isLast = game.levelIndex === 14;
-  const allDone = isLast && Object.keys(save.r).length >= 15;
+  const allDone = isLast && hasEveryResult();
   getElement('win-bells').innerHTML =
       [0, 1, 2].map((index) => getBellIcon(index < bellCount)).join('');
   getElement('win-bells').setAttribute('aria-label', bellCount + ' of 3 bells');
@@ -116,17 +116,19 @@ export function showWinPanel() {
  * Fits the game to the window.
  */
 export function resizeGame() {
-  view.width = innerWidth;
-  view.height = innerHeight;
+  updateView({width: innerWidth, height: innerHeight});
   if (!view.width || !view.height) {
     return;
   }
-  view.pixelRatio = Math.min(2, devicePixelRatio || 1);
+  const scale = Math.min(view.width / WORLD_WIDTH, view.height / WORLD_HEIGHT);
+  updateView({
+    scale,
+    offsetX: (view.width - WORLD_WIDTH * scale) / 2,
+    offsetY: (view.height - WORLD_HEIGHT * scale) * 0.62,
+    pixelRatio: Math.min(2, devicePixelRatio || 1),
+  });
   canvas.width = view.width * view.pixelRatio;
   canvas.height = view.height * view.pixelRatio;
-  view.scale = Math.min(view.width / WORLD_WIDTH, view.height / WORLD_HEIGHT);
-  view.offsetX = (view.width - WORLD_WIDTH * view.scale) / 2;
-  view.offsetY = (view.height - WORLD_HEIGHT * view.scale) * 0.62;
   const toPixels = (y) => view.offsetY + y * view.scale + 'px';
   const heading = getElement('title-heading');
   heading.style.fontSize = clamp(50 * view.scale, 28, 60) + 'px';

@@ -1,12 +1,25 @@
 /**
- * @fileoverview What is going on in the game right now. Several files read and
- * change this.
+ * @fileoverview What is going on in the game right now. Every file can read
+ * this, but setting a field of game, aim, or view is an error. Only gameplay.js
+ * calls updateGame and updateAim, and only interface.js calls updateView.
  */
 
 import {LEVELS} from './levels.js';
 
-/** How the world fits in the window, in pixels. */
-export const view = {
+/**
+ * Makes an object that shows the fields of another, but cannot change them.
+ * @param {!Object} source
+ * @return {!Object}
+ */
+function createReadOnlyView(source) {
+  const result = {};
+  for (const key of Object.keys(source)) {
+    Object.defineProperty(result, key, {get: () => source[key]});
+  }
+  return Object.freeze(result);
+}
+
+const viewState = {
   width: 0,
   height: 0,
   scale: 1,
@@ -15,8 +28,7 @@ export const view = {
   pixelRatio: 1,
 };
 
-/** The state of play. */
-export const game = {
+const gameState = {
   // Seconds since the game started.
   clock: 0,
   // 'home', 'aim', 'fly', 'drop', 'relay', 'caught', or 'win'.
@@ -40,17 +52,49 @@ export const game = {
   // Where the baby was when it was caught or dropped.
   landedAt: null,
   shakeTime: 0,
-  // The scenery, painted once and reused.
-  backdrop: null,
+  // When each mushroom was last bounced on.
+  mushroomBounces: {},
   // Where the baby has just been.
   trail: [],
   // How much of the peanut trick has been heard: 0, 1, or 2.
   peanutStage: 0,
 };
 
-/** The aim when playing with the keyboard. */
-export const aim = {
+const aimState = {
   angle: -1,
   power: 0.75,
   isActive: 0,
 };
+
+/** How the world fits in the window, in pixels. */
+export const view = createReadOnlyView(viewState);
+
+/** The state of play. */
+export const game = createReadOnlyView(gameState);
+
+/** The aim when playing with the keyboard. */
+export const aim = createReadOnlyView(aimState);
+
+/**
+ * Changes how the world fits in the window. For interface.js only.
+ * @param {!Object} changes
+ */
+export function updateView(changes) {
+  Object.assign(viewState, changes);
+}
+
+/**
+ * Changes the state of play. For gameplay.js only.
+ * @param {!Object} changes
+ */
+export function updateGame(changes) {
+  Object.assign(gameState, changes);
+}
+
+/**
+ * Changes the aim. For gameplay.js only.
+ * @param {!Object} changes
+ */
+export function updateAim(changes) {
+  Object.assign(aimState, changes);
+}

@@ -17,17 +17,11 @@ const HI_HAT_HITS = [0, 2, 4, 6, 8, 10, 12, 14];
 const TICK_HITS = [0, 4, 8, 12];
 
 /**
- * Draws the drummer: a baby elephant with a stick in each front foot and one
- * in its trunk. It plays the hits in music.mp3, and just ticks the cymbal
- * while the beat rests.
- * @param {!CanvasRenderingContext2D} ctx
- * @param {number} x
- * @param {number} y
- * @param {number} scale
- * @param {boolean} isJoyful
+ * How far each part of the drum kit and the drummer has moved at a beat.
+ * @param {number} beat
+ * @return {!Object<string, number>}
  */
-export function drawDrummer(ctx, x, y, scale, isJoyful) {
-  const beat = getBeat();
+function getDrumMotion(beat) {
   const sixteenth = beat * 4 % 16;
   const bar = Math.floor(beat / 4) % 32;
   const isBeatPlaying = !hasMusicStarted() || bar >= 8 && bar < 24;
@@ -53,26 +47,35 @@ export function drawDrummer(ctx, x, y, scale, isJoyful) {
   const crashTilt = isBeatPlaying && !reducedMotion ?
       Math.max(0, 1 - getTimeSinceHit([0]) / 5) * sin(sixteenth * 7) * 0.22 :
       0;
-  const nod = reducedMotion ? 0 : Math.abs(sin(beat * Math.PI)) * 2.2;
-  const [base, dark, light] = ELEPHANT_COLORS[2];
-  const flap = thump * 3;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
 
-  // Crash cymbal behind
+  return {snareLift, hatLift, crashLift, thump, hatShake, crashTilt};
+}
+
+/**
+ * Draws the crash cymbal, which stands behind the drummer.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {number} tilt
+ */
+function drawCrashCymbal(ctx, tilt) {
   strokeLine(ctx, [36, 0, 45, -62], 2.2, '#8a8499');
   ctx.save();
   ctx.translate(45, -64);
-  ctx.rotate(-0.18 + crashTilt);
+  ctx.rotate(-0.18 + tilt);
   fillEllipse(ctx, 0, 0, 14, 3.2, '#c98a1c');
   fillEllipse(ctx, 0, -0.9, 13.5, 2.6, '#ffd23f');
   fillEllipse(ctx, 0, -2.3, 3, 1.6, '#fff0b0');
   ctx.restore();
+}
 
-  // Elephant
-  ctx.save();
-  ctx.translate(0, -nod);
+/**
+ * Draws the body and the head of the drummer.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {number} thump
+ * @param {boolean} isJoyful
+ */
+function drawDrummerBody(ctx, thump, isJoyful) {
+  const [base, dark, light] = ELEPHANT_COLORS[2];
+  const flap = thump * 3;
   fillEllipse(ctx, 0, -20, 17, 17, dark);
   fillEllipse(ctx, 0, -21, 16, 16, base);
   for (const side of [-1, 1]) {
@@ -95,8 +98,16 @@ export function drawDrummer(ctx, x, y, scale, isJoyful) {
     fillEllipse(ctx, side * 12, -39, 3.2, 2.2, '#ff8fa377');
   }
   drawHat(ctx, 0, -57, 13, GREEN_HAT);
+}
 
-  // Trunk swings up to the crash on the first beat of each bar
+/**
+ * Draws the trunk, which swings up to the crash cymbal on the first beat of
+ * each bar.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {number} crashLift
+ */
+function drawDrummerTrunk(ctx, crashLift) {
+  const [base, dark] = ELEPHANT_COLORS[2];
   const trunkX = lerp(29, 21, crashLift);
   const trunkY = lerp(-61, -72, crashLift);
   ctx.lineCap = 'round';
@@ -116,9 +127,15 @@ export function drawDrummer(ctx, x, y, scale, isJoyful) {
         lerp(-65.5, -87, crashLift)
       ],
       2.6, '#fff3d9');
-  ctx.restore();
+}
 
-  // Drums
+/**
+ * Draws the bass drum, the snare drum, and the hi-hat.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {number} thump
+ * @param {number} hatShake
+ */
+function drawDrums(ctx, thump, hatShake) {
   for (const side of [-1, 1]) {
     strokeLine(ctx, [side * 13, -3, side * 18, 1], 2.2, '#8a8499');
   }
@@ -143,23 +160,61 @@ export function drawDrummer(ctx, x, y, scale, isJoyful) {
   fillEllipse(ctx, 0, 1.6, 9.5, 2.2, '#c98a1c');
   fillEllipse(ctx, 0, 0, 9.5, 2.2, '#ffd23f');
   ctx.restore();
+}
 
-  // Front feet with sticks
-  const drawFoot = (side, handX, handY, stickX, stickY) => {
-    strokeLine(ctx, [side * 12, -28 - nod, handX, handY], 8.5, dark);
-    strokeLine(ctx, [side * 12, -28.5 - nod, handX, handY - 0.5], 6.5, base);
-    strokeLine(
-        ctx, [handX - side * 2, handY + 1, stickX, stickY], 2.6, '#fff3d9');
-    fillCircle(ctx, stickX, stickY, 1.7, '#fff');
-    for (const toe of [-1.8, 1.8]) {
-      fillEllipse(ctx, handX + toe, handY + 2.2, 1.2, 1, '#fff6e8');
-    }
-  };
-  drawFoot(
-      -1, -20, lerp(-28, -39, snareLift), lerp(-32, -35, snareLift),
+/**
+ * Draws a front foot with a stick in it.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {number} nod
+ * @param {number} side
+ * @param {number} handX
+ * @param {number} handY
+ * @param {number} stickX
+ * @param {number} stickY
+ */
+function drawDrummerFoot(ctx, nod, side, handX, handY, stickX, stickY) {
+  const [base, dark] = ELEPHANT_COLORS[2];
+  strokeLine(ctx, [side * 12, -28 - nod, handX, handY], 8.5, dark);
+  strokeLine(ctx, [side * 12, -28.5 - nod, handX, handY - 0.5], 6.5, base);
+  strokeLine(
+      ctx, [handX - side * 2, handY + 1, stickX, stickY], 2.6, '#fff3d9');
+  fillCircle(ctx, stickX, stickY, 1.7, '#fff');
+  for (const toe of [-1.8, 1.8]) {
+    fillEllipse(ctx, handX + toe, handY + 2.2, 1.2, 1, '#fff6e8');
+  }
+}
+
+/**
+ * Draws the drummer: a baby elephant with a stick in each front foot and one
+ * in its trunk. It plays the hits in music.mp3, and just ticks the cymbal
+ * while the beat rests.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {number} x
+ * @param {number} y
+ * @param {number} scale
+ * @param {boolean} isJoyful
+ */
+export function drawDrummer(ctx, x, y, scale, isJoyful) {
+  const beat = getBeat();
+  const {snareLift, hatLift, crashLift, thump, hatShake, crashTilt} =
+      getDrumMotion(beat);
+  const nod = reducedMotion ? 0 : Math.abs(sin(beat * Math.PI)) * 2.2;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  drawCrashCymbal(ctx, crashTilt);
+  ctx.save();
+  ctx.translate(0, -nod);
+  drawDrummerBody(ctx, thump, isJoyful);
+  drawDrummerTrunk(ctx, crashLift);
+  ctx.restore();
+  drawDrums(ctx, thump, hatShake);
+
+  drawDrummerFoot(
+      ctx, nod, -1, -20, lerp(-28, -39, snareLift), lerp(-32, -35, snareLift),
       lerp(-21.5, -53, snareLift));
-  drawFoot(
-      1, 20, lerp(-30, -36, hatLift), lerp(32, 35, hatLift),
+  drawDrummerFoot(
+      ctx, nod, 1, 20, lerp(-30, -36, hatLift), lerp(32, 35, hatLift),
       lerp(-25.5, -45, hatLift));
   ctx.restore();
 }

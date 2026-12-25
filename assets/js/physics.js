@@ -162,6 +162,206 @@ export function useMove(level, baby) {
 }
 
 /**
+ * Moves a baby that hangs on a vine. The swing settles at a fixed height.
+ * @param {!Object} level
+ * @param {!Object} baby
+ */
+function swingOnVine(level, baby) {
+  const vine = level.vines[baby.vineIndex];
+  baby.swingSpeed += -GRAVITY / vine[2] * Math.sin(baby.swingAngle) * TIME_STEP;
+  const energy = 0.5 * baby.swingSpeed * baby.swingSpeed +
+      GRAVITY / vine[2] * (1 - Math.cos(baby.swingAngle));
+  const targetEnergy = GRAVITY / vine[2] * (1 - Math.cos(1.2));
+  baby.swingSpeed *=
+      energy < targetEnergy ? 1 + 0.7 * TIME_STEP : 1 - 0.5 * TIME_STEP;
+  baby.swingAngle += baby.swingSpeed * TIME_STEP;
+  baby.x = vine[0] + Math.sin(baby.swingAngle) * vine[2];
+  baby.y = vine[1] + Math.cos(baby.swingAngle) * vine[2];
+  if (baby.x < BABY_RADIUS + 8 || baby.x > WORLD_WIDTH - BABY_RADIUS - 8) {
+    baby.swingSpeed *= -0.6;
+    baby.swingAngle += baby.swingSpeed * TIME_STEP * 2;
+  }
+}
+
+/**
+ * Applies the forces on a baby in the air: gravity, gliding, and spouts.
+ * @param {!Object} level
+ * @param {!Object} baby
+ * @param {!Array<string>} events
+ */
+function pullBaby(level, baby, events) {
+  baby.vy += GRAVITY * TIME_STEP;
+  if (baby.isGliding && baby.vy > 0) {
+    baby.vy += (80 - baby.vy) * Math.min(1, 9 * TIME_STEP);
+    baby.vx += ((baby.vx < 0 ? -1 : 1) * 165 - baby.vx) * 2 * TIME_STEP;
+  }
+  for (const spout of level.spouts || []) {
+    if (Math.abs(baby.x - spout[0]) < 30 && baby.y < spout[1] - 80 &&
+        baby.y > spout[1] - 80 - spout[2]) {
+      baby.vy = Math.max(-470, baby.vy - 3000 * TIME_STEP);
+      baby.vx *= 1 - 1.2 * TIME_STEP;
+      events.push('wet');
+    }
+  }
+}
+
+/**
+ * Bounces a baby off the left and right edges of the world.
+ * @param {!Object} baby
+ * @param {!Array<string>} events
+ */
+function bounceOffEdges(baby, events) {
+  if (baby.x < BABY_RADIUS + 8) {
+    baby.x = BABY_RADIUS + 8;
+    baby.vx = Math.abs(baby.vx) * 0.65;
+    events.push('knock');
+  }
+  if (baby.x > WORLD_WIDTH - BABY_RADIUS - 8) {
+    baby.x = WORLD_WIDTH - BABY_RADIUS - 8;
+    baby.vx = -Math.abs(baby.vx) * 0.65;
+    events.push('knock');
+  }
+}
+
+/**
+ * Bounces a baby off any mushroom that it has just landed on.
+ * @param {!Object} level
+ * @param {!Object} baby
+ * @param {number} previousY
+ * @param {!Array<string>} events
+ */
+function bounceOffMushrooms(level, baby, previousY, events) {
+  for (const mushroom of level.mushrooms || []) {
+    if (baby.vy > 0 && previousY <= mushroom[1] - BABY_RADIUS &&
+        baby.y > mushroom[1] - BABY_RADIUS &&
+        Math.abs(baby.x - mushroom[0]) < 46) {
+      baby.y = mushroom[1] - BABY_RADIUS;
+      baby.vy = -740;
+      baby.isGliding = 0;
+      events.push('boing');
+    }
+  }
+}
+
+/**
+ * Bounces a baby off something solid, if it touches it. A gorilla breaks bamboo
+ * instead.
+ * @param {!Object} level
+ * @param {!Object} baby
+ * @param {!Object} solid
+ * @param {!Array<string>} events
+ */
+function hitSolid(level, baby, solid, events) {
+  if (solid.bambooIndex != null && baby.brokenBamboo[solid.bambooIndex]) {
+    return;
+  }
+  const [startX, startY, endX, endY] = solid.line;
+  const deltaX = endX - startX;
+  const deltaY = endY - startY;
+  const along = Math.max(
+      0,
+      Math.min(
+          1,
+          ((baby.x - startX) * deltaX + (baby.y - startY) * deltaY) /
+              (deltaX * deltaX + deltaY * deltaY || 1)));
+  const gapX = baby.x - startX - deltaX * along;
+  const gapY = baby.y - startY - deltaY * along;
+  const gap = Math.hypot(gapX, gapY) || 0.01;
+  if (gap < BABY_RADIUS + solid.radius) {
+    if (solid.bambooIndex != null && level.kind === GORILLA) {
+      baby.brokenBamboo[solid.bambooIndex] = 1;
+      baby.vx *= 0.85;
+      events.push('smash');
+      return;
+    }
+    const normalX = gapX / gap;
+    const normalY = gapY / gap;
+    const normalSpeed = baby.vx * normalX + baby.vy * normalY;
+    baby.x += normalX * (BABY_RADIUS + solid.radius - gap);
+    baby.y += normalY * (BABY_RADIUS + solid.radius - gap);
+    if (normalSpeed < 0) {
+      baby.vx -= 1.45 * normalSpeed * normalX;
+      baby.vy -= 1.45 * normalSpeed * normalY;
+      if (normalSpeed < -80) {
+        events.push('knock');
+      } else {
+        baby.vx *= 0.985;
+      }
+    }
+  }
+}
+
+/**
+ * Lets a baby grab a vine that is within reach.
+ * @param {!Object} level
+ * @param {!Object} baby
+ * @param {!Array<string>} events
+ */
+function grabVine(level, baby, events) {
+  const reach = level.kind === ORANGUTAN ? 46 : 25;
+  (level.vines || []).forEach((vine, index) => {
+    if (baby.vineIndex >= 0 || (baby.vineCooldowns[index] || 0) > baby.time ||
+        Math.hypot(baby.x - vine[0], baby.y - vine[1] - vine[2]) > reach) {
+      return;
+    }
+    baby.vineIndex = index;
+    baby.isGliding = 0;
+    baby.hasLeapt = 0;
+    baby.swingAngle = Math.atan2(baby.x - vine[0], baby.y - vine[1]);
+    baby.swingSpeed = (baby.vx * Math.cos(baby.swingAngle) -
+                       baby.vy * Math.sin(baby.swingAngle)) /
+        vine[2];
+    if (Math.abs(baby.swingSpeed) < 0.8) {
+      baby.swingSpeed = baby.swingSpeed < 0 ? -0.8 : 0.8;
+    }
+    events.push('grab');
+  });
+}
+
+/**
+ * Moves a baby that is in the air.
+ * @param {!Object} level
+ * @param {!Array<!Object>} solids
+ * @param {!Object} baby
+ * @param {!Array<string>} events
+ */
+function flyThroughAir(level, solids, baby, events) {
+  pullBaby(level, baby, events);
+  const previousY = baby.y;
+  baby.x += baby.vx * TIME_STEP;
+  baby.y += baby.vy * TIME_STEP;
+  bounceOffEdges(baby, events);
+  bounceOffMushrooms(level, baby, previousY, events);
+  for (const solid of solids) {
+    hitSolid(level, baby, solid, events);
+  }
+  grabVine(level, baby, events);
+  baby.stillTime = Math.hypot(baby.vx, baby.vy) < 45 && !baby.isGliding ?
+      baby.stillTime + TIME_STEP :
+      0;
+  if (baby.y > GROUND_Y - BABY_RADIUS || baby.stillTime > 0.35 ||
+      baby.age > 25) {
+    events.push('drop');
+  }
+}
+
+/**
+ * Checks whether an elephant further on touches the baby, and so catches it.
+ * @param {!Object} level
+ * @param {!Object} baby
+ * @param {!Array<string>} events
+ */
+function checkCatch(level, baby, events) {
+  for (let i = baby.tosser + 1; i < level.elephants.length; i++) {
+    if (isTouching(elephantAt(level, i, baby.time), baby)) {
+      baby.caughtBy = i;
+      events.push('catch');
+      break;
+    }
+  }
+}
+
+/**
  * Moves a baby on by one time step. Returns the names of what happened.
  * @param {!Object} level
  * @param {!Array<!Object>} solids
@@ -173,131 +373,12 @@ export function stepBaby(level, solids, baby) {
   baby.time += TIME_STEP;
   baby.age += TIME_STEP;
   if (baby.vineIndex >= 0) {
-    const vine = level.vines[baby.vineIndex];
-    baby.swingSpeed +=
-        -GRAVITY / vine[2] * Math.sin(baby.swingAngle) * TIME_STEP;
-    const energy = 0.5 * baby.swingSpeed * baby.swingSpeed +
-        GRAVITY / vine[2] * (1 - Math.cos(baby.swingAngle));
-    const targetEnergy = GRAVITY / vine[2] * (1 - Math.cos(1.2));
-    baby.swingSpeed *=
-        energy < targetEnergy ? 1 + 0.7 * TIME_STEP : 1 - 0.5 * TIME_STEP;
-    baby.swingAngle += baby.swingSpeed * TIME_STEP;
-    baby.x = vine[0] + Math.sin(baby.swingAngle) * vine[2];
-    baby.y = vine[1] + Math.cos(baby.swingAngle) * vine[2];
-    if (baby.x < BABY_RADIUS + 8 || baby.x > WORLD_WIDTH - BABY_RADIUS - 8) {
-      baby.swingSpeed *= -0.6;
-      baby.swingAngle += baby.swingSpeed * TIME_STEP * 2;
-    }
+    swingOnVine(level, baby);
   } else {
-    baby.vy += GRAVITY * TIME_STEP;
-    if (baby.isGliding && baby.vy > 0) {
-      baby.vy += (80 - baby.vy) * Math.min(1, 9 * TIME_STEP);
-      baby.vx += ((baby.vx < 0 ? -1 : 1) * 165 - baby.vx) * 2 * TIME_STEP;
-    }
-    for (const spout of level.spouts || []) {
-      if (Math.abs(baby.x - spout[0]) < 30 && baby.y < spout[1] - 80 &&
-          baby.y > spout[1] - 80 - spout[2]) {
-        baby.vy = Math.max(-470, baby.vy - 3000 * TIME_STEP);
-        baby.vx *= 1 - 1.2 * TIME_STEP;
-        events.push('wet');
-      }
-    }
-    const previousY = baby.y;
-    baby.x += baby.vx * TIME_STEP;
-    baby.y += baby.vy * TIME_STEP;
-    if (baby.x < BABY_RADIUS + 8) {
-      baby.x = BABY_RADIUS + 8;
-      baby.vx = Math.abs(baby.vx) * 0.65;
-      events.push('knock');
-    }
-    if (baby.x > WORLD_WIDTH - BABY_RADIUS - 8) {
-      baby.x = WORLD_WIDTH - BABY_RADIUS - 8;
-      baby.vx = -Math.abs(baby.vx) * 0.65;
-      events.push('knock');
-    }
-    for (const mushroom of level.mushrooms || []) {
-      if (baby.vy > 0 && previousY <= mushroom[1] - BABY_RADIUS &&
-          baby.y > mushroom[1] - BABY_RADIUS &&
-          Math.abs(baby.x - mushroom[0]) < 46) {
-        baby.y = mushroom[1] - BABY_RADIUS;
-        baby.vy = -740;
-        baby.isGliding = 0;
-        events.push('boing');
-      }
-    }
-    for (const solid of solids) {
-      if (solid.bambooIndex != null && baby.brokenBamboo[solid.bambooIndex]) {
-        continue;
-      }
-      const [startX, startY, endX, endY] = solid.line;
-      const deltaX = endX - startX;
-      const deltaY = endY - startY;
-      const along = Math.max(
-          0,
-          Math.min(
-              1,
-              ((baby.x - startX) * deltaX + (baby.y - startY) * deltaY) /
-                  (deltaX * deltaX + deltaY * deltaY || 1)));
-      const gapX = baby.x - startX - deltaX * along;
-      const gapY = baby.y - startY - deltaY * along;
-      const gap = Math.hypot(gapX, gapY) || 0.01;
-      if (gap < BABY_RADIUS + solid.radius) {
-        if (solid.bambooIndex != null && level.kind === GORILLA) {
-          baby.brokenBamboo[solid.bambooIndex] = 1;
-          baby.vx *= 0.85;
-          events.push('smash');
-          continue;
-        }
-        const normalX = gapX / gap;
-        const normalY = gapY / gap;
-        const normalSpeed = baby.vx * normalX + baby.vy * normalY;
-        baby.x += normalX * (BABY_RADIUS + solid.radius - gap);
-        baby.y += normalY * (BABY_RADIUS + solid.radius - gap);
-        if (normalSpeed < 0) {
-          baby.vx -= 1.45 * normalSpeed * normalX;
-          baby.vy -= 1.45 * normalSpeed * normalY;
-          if (normalSpeed < -80) {
-            events.push('knock');
-          } else {
-            baby.vx *= 0.985;
-          }
-        }
-      }
-    }
-    const reach = level.kind === ORANGUTAN ? 46 : 25;
-    (level.vines || []).forEach((vine, index) => {
-      if (baby.vineIndex >= 0 || (baby.vineCooldowns[index] || 0) > baby.time ||
-          Math.hypot(baby.x - vine[0], baby.y - vine[1] - vine[2]) > reach) {
-        return;
-      }
-      baby.vineIndex = index;
-      baby.isGliding = 0;
-      baby.hasLeapt = 0;
-      baby.swingAngle = Math.atan2(baby.x - vine[0], baby.y - vine[1]);
-      baby.swingSpeed = (baby.vx * Math.cos(baby.swingAngle) -
-                         baby.vy * Math.sin(baby.swingAngle)) /
-          vine[2];
-      if (Math.abs(baby.swingSpeed) < 0.8) {
-        baby.swingSpeed = baby.swingSpeed < 0 ? -0.8 : 0.8;
-      }
-      events.push('grab');
-    });
-    baby.stillTime = Math.hypot(baby.vx, baby.vy) < 45 && !baby.isGliding ?
-        baby.stillTime + TIME_STEP :
-        0;
-    if (baby.y > GROUND_Y - BABY_RADIUS || baby.stillTime > 0.35 ||
-        baby.age > 25) {
-      events.push('drop');
-    }
+    flyThroughAir(level, solids, baby, events);
   }
   if (baby.age > 0.15) {
-    for (let i = baby.tosser + 1; i < level.elephants.length; i++) {
-      if (isTouching(elephantAt(level, i, baby.time), baby)) {
-        baby.caughtBy = i;
-        events.push('catch');
-        break;
-      }
-    }
+    checkCatch(level, baby, events);
   }
   return events;
 }

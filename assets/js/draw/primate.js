@@ -16,14 +16,51 @@ const FUR_COLORS = [
 ];
 
 /**
- * Draws the head of a baby primate, centered on 0, 0.
+ * Draws the tuft of hair on an orangutan.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {string} fur
+ * @param {string} darkFur
+ */
+function drawTuft(ctx, fur, darkFur) {
+  for (let i = 0; i < 7; i++) {
+    const angle = -Math.PI / 2 + (i - 3) * 0.24;
+    strokeLine(
+        ctx,
+        [
+          cos(angle) * 11, sin(angle) * 11, cos(angle) * (20 + i % 2 * 3),
+          sin(angle) * (20 + i % 2 * 3)
+        ],
+        4, i % 2 ? darkFur : fur);
+  }
+}
+
+/**
+ * Draws the mane around the head of a tamarin.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {string} fur
+ * @param {string} darkFur
+ */
+function drawMane(ctx, fur, darkFur) {
+  for (let i = 0; i < 18; i++) {
+    const angle = i / 18 * TAU + 0.1;
+    const length = 20 + i % 2 * 3;
+    strokeLine(
+        ctx,
+        [
+          cos(angle) * 11, sin(angle) * 11, cos(angle) * length,
+          sin(angle) * length
+        ],
+        7, i % 2 ? darkFur : fur);
+  }
+}
+
+/**
+ * Draws the ears, and whatever else shows behind the head.
  * @param {!CanvasRenderingContext2D} ctx
  * @param {number} kind
- * @param {!Object=} options
  */
-export function drawHead(ctx, kind, options = {}) {
+function drawEars(ctx, kind) {
   const [fur, darkFur, face] = FUR_COLORS[kind];
-  const time = options.time || 0;
   if (kind === MONKEY) {
     for (const side of [-1, 1]) {
       fillEllipse(ctx, side * 16, -1, 7.5, 8, darkFur);
@@ -42,16 +79,7 @@ export function drawHead(ctx, kind, options = {}) {
     }
   }
   if (kind === ORANGUTAN) {
-    for (let i = 0; i < 7; i++) {
-      const angle = -Math.PI / 2 + (i - 3) * 0.24;
-      strokeLine(
-          ctx,
-          [
-            cos(angle) * 11, sin(angle) * 11, cos(angle) * (20 + i % 2 * 3),
-            sin(angle) * (20 + i % 2 * 3)
-          ],
-          4, i % 2 ? darkFur : fur);
-    }
+    drawTuft(ctx, fur, darkFur);
     for (const side of [-1, 1]) {
       fillEllipse(ctx, side * 15.5, 1, 4, 5, face);
     }
@@ -62,20 +90,17 @@ export function drawHead(ctx, kind, options = {}) {
     }
   }
   if (kind === TAMARIN) {
-    for (let i = 0; i < 18; i++) {
-      const angle = i / 18 * TAU + 0.1;
-      const length = 20 + i % 2 * 3;
-      strokeLine(
-          ctx,
-          [
-            cos(angle) * 11, sin(angle) * 11, cos(angle) * length,
-            sin(angle) * length
-          ],
-          7, i % 2 ? darkFur : fur);
-    }
+    drawMane(ctx, fur, darkFur);
   }
-  fillEllipse(ctx, 0, 0, 16, 15.5, darkFur);
-  fillEllipse(ctx, -0.3, -0.8, 15.6, 14.8, fur);
+}
+
+/**
+ * Draws the bare skin of the face.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {number} kind
+ */
+function drawFace(ctx, kind) {
+  const face = FUR_COLORS[kind][2];
   if (kind === GORILLA) {
     fillEllipse(ctx, 0, -10, 9, 6, '#565a74');
   }
@@ -93,6 +118,16 @@ export function drawHead(ctx, kind, options = {}) {
         ctx, 0, 6, kind === GORILLA ? 10 : 9.5, 7.5,
         kind === ORANGUTAN ? '#f9dcc0' : face);
   }
+}
+
+/**
+ * Draws the eyes: joyful, dizzy, blinking, or open.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {number} kind
+ * @param {!Object} options
+ */
+function drawEyes(ctx, kind, options) {
+  const time = options.time || 0;
   for (const side of [-1, 1]) {
     const eyeX = side * 5.4;
     if (options.isJoyful) {
@@ -116,6 +151,15 @@ export function drawHead(ctx, kind, options = {}) {
       fillCircle(ctx, eyeX + 1.1, -2.4, 1.2, '#fff');
     }
   }
+}
+
+/**
+ * Draws the nose and the mouth.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {number} kind
+ * @param {boolean} isMouthOpen
+ */
+function drawNoseAndMouth(ctx, kind, isMouthOpen) {
   if (kind === LEMUR) {
     fillEllipse(ctx, 0, 5, 2.6, 2, '#24141f');
   } else {
@@ -123,7 +167,7 @@ export function drawHead(ctx, kind, options = {}) {
     fillCircle(ctx, 1.4, 4, 0.9, '#0008');
   }
   ctx.fillStyle = '#7a2434';
-  if (options.isJoyful || options.isMouthOpen) {
+  if (isMouthOpen) {
     ctx.beginPath();
     ctx.arc(0, 7.5, 4, 0, Math.PI);
     ctx.fill();
@@ -131,6 +175,22 @@ export function drawHead(ctx, kind, options = {}) {
   } else {
     strokeLine(ctx, [-3.5, 8, 0, 10.5, 3.5, 8], 1.6, '#5c2230');
   }
+}
+
+/**
+ * Draws the head of a baby primate, centered on 0, 0.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {number} kind
+ * @param {!Object=} options
+ */
+export function drawHead(ctx, kind, options = {}) {
+  const [fur, darkFur] = FUR_COLORS[kind];
+  drawEars(ctx, kind);
+  fillEllipse(ctx, 0, 0, 16, 15.5, darkFur);
+  fillEllipse(ctx, -0.3, -0.8, 15.6, 14.8, fur);
+  drawFace(ctx, kind);
+  drawEyes(ctx, kind, options);
+  drawNoseAndMouth(ctx, kind, options.isJoyful || options.isMouthOpen);
   for (const side of [-1, 1]) {
     fillEllipse(ctx, side * 10.5, 5, 2.8, 2, '#ff7f8a66');
   }
@@ -140,28 +200,13 @@ export function drawHead(ctx, kind, options = {}) {
 }
 
 /**
- * Draws a baby primate. The pose option is 'sit', 'fly', 'hang' or 'joy'.
+ * Draws the tail, for those that have one.
  * @param {!CanvasRenderingContext2D} ctx
  * @param {number} kind
- * @param {number} x
- * @param {number} y
- * @param {!Object=} options
+ * @param {number} time
  */
-export function drawPrimate(ctx, kind, x, y, options = {}) {
-  const [fur, darkFur, face] = FUR_COLORS[kind];
-  const time = options.time || 0;
-  const scale = options.scale || 1;
-  const flutter = sin(time * 13) * 4;
-  const pose = options.pose || 'sit';
-  const extraReach = kind === ORANGUTAN ? 5 : 0;
-  const handColor = kind === LEMUR ? '#33303f' :
-      kind === TAMARIN             ? '#d67713' :
-      kind === GORILLA             ? '#30324a' :
-                                     face;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(options.rotation || 0);
-  ctx.scale(scale, scale);
+function drawTail(ctx, kind, time) {
+  const [fur, darkFur] = FUR_COLORS[kind];
   if (kind === LEMUR) {
     for (let i = 0; i < 13; i++) {
       const along = i / 12;
@@ -188,6 +233,53 @@ export function drawPrimate(ctx, kind, x, y, options = {}) {
   if (kind === TAMARIN) {
     strokeLine(ctx, [-6, 20, -24, 24, -22, 6 + sin(time * 3) * 3], 5, darkFur);
   }
+}
+
+/**
+ * The lines of the two arms in a pose.
+ * @param {string} pose
+ * @param {number} extraReach
+ * @param {number} flutter
+ * @return {!Array<!Array<number>>}
+ */
+function getArms(pose, extraReach, flutter) {
+  return pose === 'hang' ?
+      [[-8, 10, -13, -8, -3, -26], [8, 10, 13, -8, 3, -26]] :
+      pose === 'fly' ?
+      [
+        [-9, 11, -18, 8, -24 - extraReach, -1 + flutter],
+        [9, 11, 18, 8, 24 + extraReach, -1 - flutter]
+      ] :
+      pose === 'joy' ?
+      [
+        [-9, 11, -19, 6, -20, -12 + flutter], [9, 11, 19, 6, 20, -12 - flutter]
+      ] :
+      [[-9, 11, -17, 16, -12, 24], [9, 11, 17, 16, 12, 24]];
+}
+
+/**
+ * Draws a baby primate. The pose option is 'sit', 'fly', 'hang' or 'joy'.
+ * @param {!CanvasRenderingContext2D} ctx
+ * @param {number} kind
+ * @param {number} x
+ * @param {number} y
+ * @param {!Object=} options
+ */
+export function drawPrimate(ctx, kind, x, y, options = {}) {
+  const [fur, darkFur, face] = FUR_COLORS[kind];
+  const time = options.time || 0;
+  const scale = options.scale || 1;
+  const flutter = sin(time * 13) * 4;
+  const pose = options.pose || 'sit';
+  const handColor = kind === LEMUR ? '#33303f' :
+      kind === TAMARIN             ? '#d67713' :
+      kind === GORILLA             ? '#30324a' :
+                                     face;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(options.rotation || 0);
+  ctx.scale(scale, scale);
+  drawTail(ctx, kind, time);
   const legs = pose === 'sit' ?
       [[-6, 22, -14, 27], [6, 22, 14, 27]] :
       [[-5, 22, -13, 31 + flutter * 0.6], [5, 22, 13, 31 - flutter * 0.6]];
@@ -203,18 +295,7 @@ export function drawPrimate(ctx, kind, x, y, options = {}) {
           kind === GORILLA ? '#5e6078' :
           kind === TAMARIN ? '#ffc56b' :
                              face);
-  const arms = pose === 'hang' ?
-      [[-8, 10, -13, -8, -3, -26], [8, 10, 13, -8, 3, -26]] :
-      pose === 'fly' ?
-      [
-        [-9, 11, -18, 8, -24 - extraReach, -1 + flutter],
-        [9, 11, 18, 8, 24 + extraReach, -1 - flutter]
-      ] :
-      pose === 'joy' ?
-      [
-        [-9, 11, -19, 6, -20, -12 + flutter], [9, 11, 19, 6, 20, -12 - flutter]
-      ] :
-      [[-9, 11, -17, 16, -12, 24], [9, 11, 17, 16, 12, 24]];
+  const arms = getArms(pose, kind === ORANGUTAN ? 5 : 0, flutter);
   if (pose === 'hang') {
     ctx.translate(0, 1);
   }

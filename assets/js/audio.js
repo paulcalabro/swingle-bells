@@ -4,16 +4,18 @@
 
 import {randomBetween, sin} from './math.js';
 import {game} from './state.js';
+import {readStored, writeStored} from './storage.js';
 
 let audioContext = null;
 let masterGain = null;
-let muted = false;
 let musicStart = null;
-try {
-  muted = localStorage.getItem('trunk-mute') === '1';
-} catch (error) {
-  // Storage can be blocked. The game works without it.
-}
+
+const STORAGE_KEY = 'swingle-bells-muted';
+
+/** Where the choice was stored until version 1.0.2. It is only read. */
+const OLD_STORAGE_KEY = 'trunk-mute';
+
+let muted = (readStored(STORAGE_KEY) ?? readStored(OLD_STORAGE_KEY)) === '1';
 
 /**
  * Starts the sound. Browsers only allow this after a click, tap or key.
@@ -50,11 +52,7 @@ export function toggleSound() {
   if (masterGain) {
     masterGain.gain.value = muted ? 0 : 0.5;
   }
-  try {
-    localStorage.setItem('trunk-mute', muted ? '1' : '0');
-  } catch (error) {
-    // Storage can be blocked. The game works without it.
-  }
+  writeStored(STORAGE_KEY, muted ? '1' : '0');
 }
 
 /**

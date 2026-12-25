@@ -3,11 +3,11 @@
  */
 
 import {startAudio, toggleSound} from './audio.js';
-import {showHome, startLevel, tapInAir, tossBaby} from './gameplay.js';
+import {cancelPull, movePull, nudgeAim, pressToss, showHome, skipLevel, startLevel, startNextLevel, startPull, tapInAir, tossBaby} from './gameplay.js';
 import {updateSoundButton} from './interface.js';
 import {canvas, getElement} from './page.js';
-import {save, storeSave} from './progress.js';
-import {aim, game, view} from './state.js';
+import {getLevelsDone, isEveryLevelDone} from './progress.js';
+import {game, view} from './state.js';
 
 /**
  * Makes the buttons work.
@@ -21,21 +21,12 @@ export function addButtonControls() {
   };
 
   getElement('play-button').onclick = () =>
-      startLevel(save.n >= 15 ? 0 : save.n);
+      startLevel(isEveryLevelDone() ? 0 : getLevelsDone());
   getElement('back-button').onclick = showHome;
   getElement('restart-button').onclick = () => startLevel(game.levelIndex);
   getElement('replay-button').onclick = () => startLevel(game.levelIndex);
-  getElement('next-button').onclick = () =>
-      game.levelIndex === 14 ? showHome() : startLevel(game.levelIndex + 1);
-  getElement('skip-button').onclick = () => {
-    save.n = Math.max(save.n, game.levelIndex + 1);
-    storeSave();
-    if (game.levelIndex === 14) {
-      showHome();
-    } else {
-      startLevel(game.levelIndex + 1);
-    }
-  };
+  getElement('next-button').onclick = startNextLevel;
+  getElement('skip-button').onclick = skipLevel;
 
   getElement('sound-button').onclick = () => {
     toggleSound();
@@ -55,62 +46,86 @@ let activePointer = null;
 let pointerStart = null;
 
 /**
+ * Starts pulling back, or taps if the baby is in the air.
+ * @param {!PointerEvent} event
+ */
+function handlePointerDown(event) {
+  if (game.mode === 'fly') {
+    tapInAir();
+    return;
+  }
+  if (game.mode !== 'aim' || activePointer !== null) {
+    return;
+  }
+  activePointer = event.pointerId;
+  pointerStart = {
+    x: event.clientX,
+    y: event.clientY,
+  };
+  startPull();
+  try {
+    canvas.setPointerCapture(activePointer);
+  } catch (error) {
+    // The pointer is already gone, so there is nothing to follow.
+  }
+}
+
+/**
+ * Pulls further back.
+ * @param {!PointerEvent} event
+ */
+function handlePointerMove(event) {
+  if (event.pointerId !== activePointer || !game.pull) {
+    return;
+  }
+  const dragScale = Math.max(view.scale, 0.62);
+  movePull(
+      (event.clientX - pointerStart.x) / dragScale,
+      (event.clientY - pointerStart.y) / dragScale);
+}
+
+/**
+ * Lets go.
+ * @param {!PointerEvent} event
+ */
+function handlePointerUp(event) {
+  if (event.pointerId !== activePointer) {
+    return;
+  }
+  activePointer = null;
+  if (game.pull) {
+    tossBaby();
+  }
+}
+
+/**
+ * Stops pulling back when the browser takes over, for example to scroll.
+ * @param {!PointerEvent} event
+ */
+function handlePointerCancel(event) {
+  if (event.pointerId === activePointer) {
+    activePointer = null;
+    cancelPull();
+  }
+}
+
+/**
  * Lets the player pull back, let go, and tap.
  */
 export function addPointerControls() {
-  canvas.addEventListener('pointerdown', (event) => {
-    if (game.mode === 'fly') {
-      tapInAir();
-      return;
-    }
-    if (game.mode !== 'aim' || activePointer !== null) {
-      return;
-    }
-    activePointer = event.pointerId;
-    pointerStart = {
-      x: event.clientX,
-      y: event.clientY,
-    };
-    game.pull = {
-      x: 0,
-      y: 0,
-    };
-    aim.isActive = 0;
-    try {
-      canvas.setPointerCapture(activePointer);
-    } catch (error) {
-      // The pointer is already gone, so there is nothing to follow.
-    }
-  });
-
-  canvas.addEventListener('pointermove', (event) => {
-    if (event.pointerId !== activePointer || !game.pull) {
-      return;
-    }
-    const dragScale = Math.max(view.scale, 0.62);
-    game.pull = {
-      x: (event.clientX - pointerStart.x) / dragScale,
-      y: (event.clientY - pointerStart.y) / dragScale,
-    };
-  });
-
-  canvas.addEventListener('pointerup', (event) => {
-    if (event.pointerId !== activePointer) {
-      return;
-    }
-    activePointer = null;
-    if (game.pull) {
-      tossBaby();
-    }
-  });
-
-  canvas.addEventListener('pointercancel', (event) => {
-    if (event.pointerId === activePointer) {
-      activePointer = null;
-      game.pull = null;
-    }
-  });
+  canvas.addEventListener('pointerdown', handlePointerDown);
+  canvas.addEventListener('pointermove', handlePointerMove);
+  canvas.addEventListener('pointerup', handlePointerUp);
+  canvas.addEventListener('pointercancel', handlePointerCancel);
 }
+
+/** How much each arrow key changes the angle and the power of the aim. */
+const ARROW_STEPS = {
+  ArrowLeft: [-0.03, 0],
+  ArrowRight: [0.03, 0],
+  ArrowUp: [0, 0.02],
+  ArrowDown: [0, -0.02],
+};
 
 /**
  * Lets the player aim and toss with the keyboard.
@@ -122,41 +137,16 @@ export function addKeyControls() {
             (event.key === ' ' || event.key === 'Enter')) {
       return;
     }
-    const key = event.key;
-    if (key === 'Escape') {
-      return showHome();
-    }
-    if (key === ' ') {
+    if (event.key === 'Escape') {
+      showHome();
+    } else if (event.key === ' ') {
       event.preventDefault();
-      if (event.repeat) {
-        return;
+      if (!event.repeat) {
+        pressToss();
       }
-      if (game.mode === 'fly') {
-        tapInAir();
-      } else if (game.mode === 'aim') {
-        if (aim.isActive) {
-          tossBaby();
-        } else {
-          aim.isActive = 1;
-        }
-      }
-      return;
-    }
-    if (game.mode === 'aim' && key.startsWith('Arrow')) {
+    } else if (game.mode === 'aim' && ARROW_STEPS[event.key]) {
       event.preventDefault();
-      aim.isActive = 1;
-      if (key === 'ArrowLeft') {
-        aim.angle -= 0.03;
-      }
-      if (key === 'ArrowRight') {
-        aim.angle += 0.03;
-      }
-      if (key === 'ArrowUp') {
-        aim.power = Math.min(1, aim.power + 0.02);
-      }
-      if (key === 'ArrowDown') {
-        aim.power = Math.max(0.2, aim.power - 0.02);
-      }
+      nudgeAim(...ARROW_STEPS[event.key]);
     }
   });
 }
