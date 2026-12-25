@@ -5,6 +5,9 @@
 
 import assert from 'node:assert/strict';
 import {beforeEach, test} from 'node:test';
+import {setTimeout} from 'node:timers/promises';
+
+import {FakeAudioContext} from './fake-audio-context.js';
 
 const PROGRESS_KEY = 'swingle-bells-progress';
 const MUTED_KEY = 'swingle-bells-muted';
@@ -24,6 +27,8 @@ beforeEach(() => {
   stored = new Map();
   // The sound listens for the page being hidden, which never happens here.
   globalThis.document = {addEventListener: () => {}};
+  globalThis.window = {AudioContext: FakeAudioContext};
+  globalThis.fetch = () => Promise.reject(new Error('No music here'));
   globalThis.localStorage = {
     getItem: (key) => stored.has(key) ? stored.get(key) : null,
     setItem: (key, text) => stored.set(key, text),
@@ -37,6 +42,17 @@ beforeEach(() => {
  */
 function load(name) {
   return import(`../assets/js/${name}?load=${loadCount++}`);
+}
+
+/**
+ * Whether the sound is on after a click, which is when browsers allow it.
+ * @param {!Object} audio
+ * @return {!Promise<boolean>}
+ */
+async function isSoundOnAfterClick(audio) {
+  audio.startAudio();
+  await setTimeout();
+  return audio.isSoundOn();
 }
 
 test('a new player starts with nothing', async () => {
@@ -113,16 +129,15 @@ test('the game works when storage is blocked', async () => {
   const progress = await load('progress.js');
   progress.recordResult(0, 2, false);
   assert.equal(progress.getLevelsDone(), 1);
-  const audio = await load('audio.js');
-  assert.equal(audio.isMuted(), false);
+  assert.equal(await isSoundOnAfterClick(await load('audio.js')), true);
 });
 
 test('the sound choice is kept, and carries over', async () => {
-  assert.equal((await load('audio.js')).isMuted(), false);
+  assert.equal(await isSoundOnAfterClick(await load('audio.js')), true);
   stored.set('trunk-mute', '1');
   const audio = await load('audio.js');
-  assert.equal(audio.isMuted(), true);
+  assert.equal(await isSoundOnAfterClick(audio), false);
   audio.toggleSound();
   assert.equal(stored.get(MUTED_KEY), '0');
-  assert.equal((await load('audio.js')).isMuted(), false);
+  assert.equal(await isSoundOnAfterClick(await load('audio.js')), true);
 });

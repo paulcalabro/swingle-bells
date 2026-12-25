@@ -2,7 +2,7 @@
  * @fileoverview The text, buttons, and win panel around the canvas.
  */
 
-import {isMuted} from './audio.js';
+import {isSoundOn} from './audio.js';
 import {LEVEL_SPOTS, toTreeX, toTreeY, TREE_SCALE} from './draw/tree.js';
 import {GROUND_Y, KIND_NAMES, LEVELS, WORLD_HEIGHT, WORLD_WIDTH} from './levels.js';
 import {clamp} from './math.js';
@@ -181,15 +181,15 @@ export function createLevelButtons() {
 }
 
 /**
- * Shows whether the sound is on.
+ * Shows whether the sound is on. Called when that changes.
  */
 export function updateSoundButton() {
   getElement('sound-waves')
       .setAttribute(
           'd',
-          isMuted() ? 'M17 9.5l5 5M22 9.5l-5 5' :
-                      'M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11');
+          isSoundOn() ? 'M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11' :
+                        'M17 9.5l5 5M22 9.5l-5 5');
   getElement('sound-button')
       .setAttribute(
-          'aria-label', isMuted() ? 'Turn sound on' : 'Turn sound off');
+          'aria-label', isSoundOn() ? 'Turn sound off' : 'Turn sound on');
 }

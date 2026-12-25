@@ -4,7 +4,6 @@
 
 import {pressSoundButton, rememberSoundBeforePress, startAudio} from './audio.js';
 import {cancelPull, movePull, nudgeAim, pressToss, showHome, skipLevel, startLevel, startNextLevel, startPull, tapInAir, tossBaby} from './gameplay.js';
-import {updateSoundButton} from './interface.js';
 import {canvas, getElement} from './page.js';
 import {getLevelsDone, isEveryLevelDone} from './progress.js';
 import {game, view} from './state.js';
@@ -28,10 +27,7 @@ export function addButtonControls() {
   getElement('next-button').onclick = startNextLevel;
   getElement('skip-button').onclick = skipLevel;
 
-  getElement('sound-button').onclick = () => {
-    pressSoundButton();
-    updateSoundButton();
-  };
+  getElement('sound-button').onclick = pressSoundButton;
 }
 
 /**

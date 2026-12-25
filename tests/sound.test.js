@@ -8,47 +8,13 @@ import assert from 'node:assert/strict';
 import {beforeEach, test} from 'node:test';
 import {setTimeout} from 'node:timers/promises';
 
+import {FakeAudioContext} from './fake-audio-context.js';
+
 const MUTED_KEY = 'swingle-bells-muted';
 
 /** What the browser has stored. */
 let stored;
 let loadCount = 0;
-
-/** Stands in for the browser's sound, which needs a click to start. */
-class FakeAudioContext {
-  /** Starts out running, as it does when created during a click. */
-  constructor() {
-    this.state = 'running';
-    this.currentTime = 0;
-  }
-
-  /** @return {!Object} */
-  createGain() {
-    const gain = {
-      setValueAtTime: () => {},
-      linearRampToValueAtTime: () => {},
-    };
-    return {gain, connect: () => {}};
-  }
-
-  /** @return {!Object} */
-  createBufferSource() {
-    return {connect: () => {}, start: () => {}};
-  }
-
-  /**
-   * @param {!Object} data
-   * @param {function(!Object)} resolve
-   */
-  decodeAudioData(data, resolve) {
-    resolve(data);
-  }
-
-  /** @return {!Object} */
-  createDynamicsCompressor() {
-    return {threshold: {}, ratio: {}, connect: () => {}};
-  }
-}
 
 beforeEach(() => {
   stored = new Map();
@@ -70,41 +36,103 @@ function loadAudio() {
 }
 
 /**
- * Clicks the sound button. The browser reports the press first, then the
- * release, which starts the sound, and then the click.
+ * Clicks the sound button, and lets the browser start the sound. The browser
+ * reports the press first, then the release, and then the click.
  * @param {!Object} audio
  */
-function clickSoundButton(audio) {
+async function clickSoundButton(audio) {
   audio.rememberSoundBeforePress();
   audio.startAudio();
   audio.pressSoundButton();
+  await setTimeout();
 }
 
-test('a first click on the sound button leaves the sound on', async () => {
-  const audio = await loadAudio();
-  clickSoundButton(audio);
-  assert.equal(audio.isMuted(), false);
-  clickSoundButton(audio);
-  assert.equal(audio.isMuted(), true);
-  clickSoundButton(audio);
-  assert.equal(audio.isMuted(), false);
-});
-
-test('a first click on the button turns a muted game on', async () => {
-  stored.set(MUTED_KEY, '1');
-  const audio = await loadAudio();
-  assert.equal(audio.isMuted(), true);
-  clickSoundButton(audio);
-  assert.equal(audio.isMuted(), false);
-});
-
-test('the button turns the sound off once it is playing', async () => {
-  const audio = await loadAudio();
+/**
+ * Clicks somewhere else, which starts the sound.
+ * @param {!Object} audio
+ */
+async function clickElsewhere(audio) {
   audio.rememberSoundBeforePress();
   audio.startAudio();
-  clickSoundButton(audio);
-  assert.equal(audio.isMuted(), true);
+  await setTimeout();
+}
+
+test('the sound shows as off until the first click', async () => {
+  const audio = await loadAudio();
+  assert.equal(audio.isSoundOn(), false);
+  await clickElsewhere(audio);
+  assert.equal(audio.isSoundOn(), true);
+});
+
+test('one click on the sound button turns the sound on', async () => {
+  const audio = await loadAudio();
+  await clickSoundButton(audio);
+  assert.equal(audio.isSoundOn(), true);
+  await clickSoundButton(audio);
+  assert.equal(audio.isSoundOn(), false);
+  await clickSoundButton(audio);
+  assert.equal(audio.isSoundOn(), true);
+});
+
+test('one click on the sound button turns a muted game on', async () => {
+  stored.set(MUTED_KEY, '1');
+  const audio = await loadAudio();
+  await clickSoundButton(audio);
+  assert.equal(audio.isSoundOn(), true);
+  assert.equal(stored.get(MUTED_KEY), '0');
+});
+
+test('a muted game stays muted when the player clicks elsewhere', async () => {
+  stored.set(MUTED_KEY, '1');
+  const audio = await loadAudio();
+  await clickElsewhere(audio);
+  assert.equal(audio.isSoundOn(), false);
+});
+
+test('the button turns the sound off once it is on', async () => {
+  const audio = await loadAudio();
+  await clickElsewhere(audio);
+  await clickSoundButton(audio);
+  assert.equal(audio.isSoundOn(), false);
   assert.equal(stored.get(MUTED_KEY), '1');
+});
+
+test('the page hears about it when the sound goes on or off', async () => {
+  let context;
+  /** Keeps itself for this test. */
+  class KeptAudioContext extends FakeAudioContext {
+    /** Starts as usual. */
+    constructor() {
+      super();
+      context = this;
+    }
+  }
+  globalThis.window = {AudioContext: KeptAudioContext};
+  const audio = await loadAudio();
+  const reports = [];
+  audio.onSoundChange(() => reports.push(audio.isSoundOn()));
+  await clickElsewhere(audio);
+  assert.deepEqual(reports, [true]);
+  context.setState('interrupted');
+  assert.deepEqual(reports, [true, false]);
+  await clickSoundButton(audio);
+  assert.equal(reports.at(-1), true);
+  await clickSoundButton(audio);
+  assert.equal(reports.at(-1), false);
+});
+
+test('the music loads once, before the first click', async () => {
+  const audio = await loadAudio();
+  let requestCount = 0;
+  globalThis.fetch = async () => {
+    requestCount++;
+    return {ok: true, arrayBuffer: async () => ({})};
+  };
+  await audio.loadMusic();
+  assert.equal(audio.hasMusicStarted(), false);
+  await clickElsewhere(audio);
+  assert.equal(audio.hasMusicStarted(), true);
+  assert.equal(requestCount, 1);
 });
 
 test('the music tries again at the next click if it did not load', async () => {

@@ -9,7 +9,7 @@ import {readStored, writeStored} from './storage.js';
 let audioContext = null;
 let masterGain = null;
 let musicStart = null;
-let isMusicLoading = false;
+let isMusicStarting = false;
 
 const STORAGE_KEY = 'swingle-bells-muted';
 
@@ -17,6 +17,17 @@ const STORAGE_KEY = 'swingle-bells-muted';
 const OLD_STORAGE_KEY = 'trunk-mute';
 
 let muted = (readStored(STORAGE_KEY) ?? readStored(OLD_STORAGE_KEY)) === '1';
+
+let reportChange = () => {};
+
+/**
+ * Sets what to call when the sound goes on or off, whether the player or the
+ * browser did that.
+ * @param {function()} listener
+ */
+export function onSoundChange(listener) {
+  reportChange = listener;
+}
 
 /**
  * Starts the sound. Browsers only allow this after a click, tap or key. If the
@@ -30,6 +41,7 @@ export function startAudio() {
     }
     try {
       audioContext = new AudioContextClass();
+      audioContext.onstatechange = () => reportChange();
       masterGain = audioContext.createGain();
       masterGain.gain.value = muted ? 0 : 0.5;
       const limiter = audioContext.createDynamicsCompressor();
@@ -44,7 +56,7 @@ export function startAudio() {
   } else if (audioContext.state !== 'running') {
     audioContext.resume().catch(() => {});
   }
-  if (musicStart == null && !isMusicLoading) {
+  if (musicStart == null && !isMusicStarting) {
     startMusic();
   }
 }
@@ -66,6 +78,7 @@ export function toggleSound() {
     masterGain.gain.value = muted ? 0 : 0.5;
   }
   writeStored(STORAGE_KEY, muted ? '1' : '0');
+  reportChange();
 }
 
 /** Whether the sound was running before the current click, tap, or key. */
@@ -93,11 +106,12 @@ export function pressSoundButton() {
 }
 
 /**
- * Whether the sound is off.
+ * Whether the player can hear the sound. It is off until the first click, tap,
+ * or key, because browsers don't let a page play sound before that.
  * @return {boolean}
  */
-export function isMuted() {
-  return muted;
+export function isSoundOn() {
+  return !muted && isAudioRunning();
 }
 
 /**
@@ -155,18 +169,35 @@ function getFrequency(midiNote) {
  */
 const MUSIC_LOOP = [1, 1 + 32 * 4 * 60 / 94];
 
+/** The music file, or null if it still has to load. */
+let musicFile = null;
+
 /**
- * Loads the music and loops it.
+ * Loads the music file. This happens before the first click, so that the music
+ * can start right after it.
+ * @return {!Promise<!ArrayBuffer>}
+ */
+export function loadMusic() {
+  if (!musicFile) {
+    musicFile = fetch('assets/audio/music.mp3').then((response) => {
+      if (!response.ok) {
+        throw new Error('The music did not load');
+      }
+      return response.arrayBuffer();
+    });
+    musicFile.catch(() => {
+      musicFile = null;
+    });
+  }
+  return musicFile;
+}
+
+/**
+ * Starts the music and loops it.
  */
 function startMusic() {
-  isMusicLoading = true;
-  fetch('assets/audio/music.mp3')
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error('The music did not load');
-        }
-        return response.arrayBuffer();
-      })
+  isMusicStarting = true;
+  loadMusic()
       .then(
           (data) => new Promise(
               (resolve, reject) =>
@@ -179,7 +210,7 @@ function startMusic() {
         source.loopStart = MUSIC_LOOP[0];
         source.loopEnd = MUSIC_LOOP[1];
         gain.gain.setValueAtTime(0, audioContext.currentTime);
-        gain.gain.linearRampToValueAtTime(0.6, audioContext.currentTime + 1.5);
+        gain.gain.linearRampToValueAtTime(0.6, audioContext.currentTime + 0.4);
         source.connect(gain);
         gain.connect(masterGain);
         source.start(0, MUSIC_LOOP[0]);
@@ -187,7 +218,9 @@ function startMusic() {
       })
       .catch(() => {})
       .finally(() => {
-        isMusicLoading = false;
+        // Decoding uses up the file, so another try has to load it again.
+        musicFile = null;
+        isMusicStarting = false;
       });
 }
 

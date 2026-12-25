@@ -4,6 +4,7 @@
  * starts the game and keeps it running.
  */
 
+import {loadMusic, onSoundChange} from './audio.js';
 import {addAudioStart, addButtonControls, addKeyControls, addPointerControls} from './controls.js';
 import {drawFrame} from './draw/frame.js';
 import {onGameChange, showHome, update} from './gameplay.js';
@@ -36,7 +37,9 @@ addKeyControls();
 addEventListener('resize', resizeGame);
 
 onGameChange(updateInterface);
+onSoundChange(updateSoundButton);
 updateSoundButton();
 resizeGame();
 showHome();
+loadMusic();
 requestAnimationFrame(runFrame);
