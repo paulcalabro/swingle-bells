@@ -17,6 +17,7 @@ Pull back anywhere and let go to toss. Tap in the air to let go of vines or use 
   - `progress.js` keeps the player's progress in the browser, and carries over progress from version 1.0.2 and earlier
 - `assets/audio/music.mp3`: the music
 - `tests/`: the tests
+- `AGENTS.md`: the rules for working in this repo, for people and AI coding tools. `CLAUDE.md` points Claude Code to it
 
 There is no build step. The code follows Google's [HTML/CSS](https://google.github.io/styleguide/htmlcssguide.html) and [JavaScript](https://google.github.io/styleguide/jsguide.html) style guides.
 
