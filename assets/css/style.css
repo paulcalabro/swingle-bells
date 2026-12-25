@@ -1,0 +1,281 @@
+/* Page */
+
+:root {
+  --cream: #fff3d9;
+  --ink: #3b1836;
+  --red: #d8293f;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: #4b2a63;
+  color: var(--ink);
+  font:
+    600 17px/1.4 Grandstander,
+    'Trebuchet MS',
+    sans-serif;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.game-canvas {
+  display: block;
+  height: 100%;
+  inset: 0;
+  position: fixed;
+  touch-action: none;
+  width: 100%;
+}
+
+/* Buttons */
+
+button {
+  background: var(--cream);
+  border: 0;
+  border-radius: 99px;
+  box-shadow: 0 4px 0 #0004;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  min-height: 46px;
+  padding: 6px 20px;
+  touch-action: manipulation;
+}
+
+button:active {
+  box-shadow: 0 1px 0 #0004;
+  transform: translateY(3px);
+}
+
+button:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 2px;
+}
+
+.primary-button {
+  background: var(--red);
+  color: #fff;
+  font-size: 21px;
+  padding: 8px 34px;
+}
+
+.icon-button {
+  display: grid;
+  flex: none;
+  padding: 0;
+  place-items: center;
+  width: 46px;
+}
+
+.icon-button[hidden] {
+  display: none;
+}
+
+.icon-button svg {
+  fill: none;
+  height: 24px;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+  width: 24px;
+}
+
+/* Title screen */
+
+.title-heading {
+  color: #fff;
+  font-weight: 800;
+  left: 0;
+  line-height: 1;
+  margin: 0;
+  position: fixed;
+  right: 0;
+  text-align: center;
+  text-shadow: 0 4px 0 #3b1836;
+}
+
+.title-tagline {
+  color: #fff;
+  left: 0;
+  line-height: 1.25;
+  margin: 0;
+  position: fixed;
+  right: 0;
+  text-align: center;
+  text-shadow:
+    0 2px 0 #3b1836,
+    0 0 10px #3b1836;
+  white-space: pre-line;
+}
+
+.level-button {
+  background: none;
+  box-shadow: none;
+  color: transparent;
+  font-size: 1px;
+  min-height: 0;
+  padding: 0;
+  position: fixed;
+}
+
+.level-button:active {
+  box-shadow: none;
+}
+
+.level-button:disabled {
+  cursor: default;
+}
+
+.play-button {
+  left: 50%;
+  position: fixed;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+/* Playing a level */
+
+.game-toolbar {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  left: 0;
+  margin: auto;
+  max-width: 620px;
+  padding: 10px 12px;
+  pointer-events: none;
+  position: fixed;
+  right: 0;
+  top: 0;
+}
+
+.game-toolbar button {
+  pointer-events: auto;
+}
+
+.level-name {
+  color: #fff;
+  flex: 1;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow:
+    0 2px 0 #0007,
+    0 0 8px #0006;
+}
+
+.toolbar-spacer {
+  width: 46px;
+}
+
+.game-tip {
+  color: #fff;
+  left: 16px;
+  line-height: 1.25;
+  margin: auto;
+  max-width: 400px;
+  pointer-events: none;
+  position: fixed;
+  right: 16px;
+  text-align: center;
+  text-shadow:
+    0 2px 0 #0009,
+    0 0 8px #0009;
+  text-wrap: balance;
+}
+
+.skip-bar {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  left: 0;
+  pointer-events: none;
+  position: fixed;
+  right: 0;
+}
+
+.skip-bar[hidden] {
+  display: none;
+}
+
+.skip-button {
+  font-size: 16px;
+  pointer-events: auto;
+}
+
+/* Win panel */
+
+.win-panel {
+  animation: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  background: var(--cream);
+  border-radius: 28px;
+  box-shadow: 0 8px 0 #0004;
+  left: 50%;
+  padding: 20px 20px 24px;
+  position: fixed;
+  text-align: center;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(320px, calc(100vw - 40px));
+}
+
+.win-bells,
+.win-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.win-actions {
+  flex-wrap: wrap;
+}
+
+.win-bells svg {
+  height: 58px;
+  margin: 0 3px;
+  width: 58px;
+}
+
+.win-title {
+  font-size: 32px;
+  line-height: 1.05;
+  margin: 4px 0;
+}
+
+.win-message {
+  margin: 6px 0 16px;
+}
+
+.replay-button {
+  background: #f3d9a8;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .win-panel {
+    animation: none;
+  }
+}

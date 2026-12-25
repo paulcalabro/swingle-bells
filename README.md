@@ -6,4 +6,11 @@ A silly Christmas jungle game: baby elephants fling baby primates through the tr
 
 **Play:** https://swinglebells.christmas
 
-Pull back anywhere and let go to toss. Tap in the air to let go of vines or use a special move. The page is `index.html`, its styling is `style.css`, the game code is `game.js` and the music is `music.mp3`. There is no build step.
+Pull back anywhere and let go to toss. Tap in the air to let go of vines or use a special move. ## Files
+
+- `index.html`: the page
+- `assets/css/style.css`: the styling
+- `assets/js/game.js`: the game
+- `assets/audio/music.mp3`: the music
+
+There is no build step. The code follows Google's [HTML/CSS](https://google.github.io/styleguide/htmlcssguide.html) and [JavaScript](https://google.github.io/styleguide/jsguide.html) style guides, except that `game.js` is a plain script rather than a module, so that the page also opens without a web server (but then without music).

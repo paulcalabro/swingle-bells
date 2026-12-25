@@ -1,14 +1,62 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<title>Swingle Bells</title>
-<meta name="claude:search" content="Swingle Bells is a cartoon jungle arcade game about baby elephants tossing baby primates. A clown rides the tossing elephant. The player pulls back and lets go to fling a monkey, lemur, orangutan, gorilla or tamarin past vines, mushrooms and bamboo into another elephant's trunk, collecting golden bells that light a Christmas tree of 15 levels. A slingshot physics puzzle for touch, mouse or keyboard.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&display=swap">
-<link rel="stylesheet" href="style.css"></head><body>
-<canvas id="c" tabindex="0" aria-label="Game. Arrow keys aim, space tosses and acts in the air."></canvas>
-<div id="home"><h1>Swingle Bells</h1><p id="sub">Powered by peanuts and poor judgement</p><div id="bs"></div><button id="play" class="go">Play</button></div>
-<div id="hud"><button id="back" class="ic" aria-label="Back to the tree"><svg viewBox="0 0 24 24"><path d="M12 3 6 11h3l-4 7h14l-4-7h3zM12 18v3"/></svg></button><button id="again" class="ic" aria-label="Restart level"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.5-5.4M5 4v5h5"/></svg></button><div id="lab"></div><span id="sp"></span><button id="snd" class="ic" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path id="wv" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button></div>
-<div id="tip" role="status"></div>
-<div id="help" hidden><button id="skip">Skip this one</button></div>
-<div id="win" role="dialog" aria-labelledby="wt" hidden><div id="ws"></div><h2 id="wt"></h2><p id="wp"></p><div><button id="wa">Again</button><button id="wn" class="go">Next</button></div></div>
-<script src="game.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Swingle Bells</title>
+    <meta name="claude:search" content="Swingle Bells is a cartoon jungle arcade game about baby elephants tossing baby primates. A clown rides the tossing elephant. The player pulls back and lets go to fling a monkey, lemur, orangutan, gorilla or tamarin past vines, mushrooms and bamboo into another elephant's trunk, collecting golden bells that light a Christmas tree of 15 levels. A slingshot physics puzzle for touch, mouse or keyboard.">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/style.css">
+  </head>
+  <body>
+    <canvas class="game-canvas" id="game-canvas" tabindex="0" aria-label="Game. Arrow keys aim, space tosses and acts in the air."></canvas>
+
+    <!-- The title screen. game.js adds a button for each level. -->
+    <div id="title-screen">
+      <h1 class="title-heading" id="title-heading">Swingle Bells</h1>
+      <p class="title-tagline" id="title-tagline">Powered by peanuts and poor judgement</p>
+      <div id="level-buttons"></div>
+      <button class="primary-button play-button" id="play-button">Play</button>
+    </div>
+
+    <!-- The bar along the top of the screen. -->
+    <div class="game-toolbar" id="game-toolbar">
+      <button class="icon-button" id="back-button" aria-label="Back to the tree">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3 6 11h3l-4 7h14l-4-7h3zM12 18v3"/>
+        </svg>
+      </button>
+      <button class="icon-button" id="restart-button" aria-label="Restart level">
+        <svg viewBox="0 0 24 24">
+          <path d="M5 12a7 7 0 1 0 2.5-5.4M5 4v5h5"/>
+        </svg>
+      </button>
+      <div class="level-name" id="level-name"></div>
+      <span class="toolbar-spacer" id="toolbar-spacer"></span>
+      <button class="icon-button" id="sound-button" aria-label="Sound">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 10v4h4l5 4V6L8 10z"/>
+          <path id="sound-waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="game-tip" id="game-tip" role="status"></div>
+    <div class="skip-bar" id="skip-bar" hidden>
+      <button class="skip-button" id="skip-button">Skip this one</button>
+    </div>
+
+    <!-- The result of a finished level. -->
+    <div class="win-panel" id="win-panel" role="dialog" aria-labelledby="win-title" hidden>
+      <div class="win-bells" id="win-bells"></div>
+      <h2 class="win-title" id="win-title"></h2>
+      <p class="win-message" id="win-message"></p>
+      <div class="win-actions">
+        <button class="replay-button" id="replay-button">Again</button>
+        <button class="primary-button" id="next-button">Next</button>
+      </div>
+    </div>
+
+    <script src="assets/js/game.js"></script>
+  </body>
+</html>
