@@ -31,3 +31,5 @@ Run `npm test`. It needs [Node.js](https://nodejs.org) 20 or later, and nothing 
 A second workflow checks the workflow files themselves, with [actionlint](https://github.com/rhysd/actionlint) and [zizmor](https://github.com/zizmorcore/zizmor).
 
 `.github/workflows/actions.lock` fixes the exact commit of each action that the workflows use. After adding, removing, or updating an action, or adding a workflow, run [`gh actions-lock`](https://github.com/github/gh-actions-lock) and commit the result. Don't edit the file by hand.
+
+Dependabot looks for new versions of the actions every week, once they are at least 7 days old. It opens a pull request that updates the workflows and the lockfile together.

@@ -1,16 +1,6 @@
-name: Lint workflows
-
-on:
-  push:
-  pull_request:
-
-permissions:
-  contents: read
-
 jobs:
   lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
       - name: Check out the repository.
         uses: actions/checkout@v7.0.1
@@ -23,3 +13,13 @@ jobs:
       - name: Look for security problems with zizmor.
         if: ${{ !cancelled() }}
         run: pipx run zizmor==1.33.1 --offline .
+    timeout-minutes: 5
+
+name: Lint workflows
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
