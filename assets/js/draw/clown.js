@@ -226,8 +226,3 @@ export function drawPeanut(ctx, x, y, angle, scale = 1) {
   fillEllipse(ctx, -6, -3, 2, 1.2, '#ffe0a8');
   ctx.restore();
 }
-
-/**
- * When the peanut for a finished level is tossed, caught and eaten, in seconds.
- */
-export const PEANUT_TIMES = [0.35, 1.05, 1.5];

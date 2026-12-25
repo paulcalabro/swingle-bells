@@ -2,18 +2,25 @@
  * @fileoverview Playing a level, from the toss to the catch.
  */
 
+import {getTossVelocity} from './aiming.js';
 import {getBeat, hasMusicStarted, playSound} from './audio.js';
-import {PEANUT_TIMES} from './draw/clown.js';
-import {scheduleSanta} from './draw/santa.js';
-import {BULB_COLORS, refreshBackdrop} from './draw/scenery.js';
-import {snowLevel} from './draw/snow.js';
-import {showWinPanel, updateInterface} from './interface.js';
 import {BELL_DATA, GROUND_Y, LEVELS} from './levels.js';
 import {clamp, cos, randomBetween, sin, TAU} from './math.js';
-import {getElement, reducedMotion} from './page.js';
-import {buildSolids, createBaby, elephantAt, getBellReach, getTrunkTip, MAX_TOSS_SPEED, stepBaby, TIME_STEP, useMove} from './physics.js';
+import {buildSolids, createBaby, elephantAt, getBellReach, stepBaby, TIME_STEP, useMove} from './physics.js';
 import {completeLevel, recordResult} from './progress.js';
+import {BULB_COLORS, PEANUT_TIMES, SNOW_LEVEL} from './settings.js';
 import {aim, game, updateAim, updateGame} from './state.js';
+
+let reportChange = () => {};
+
+/**
+ * Sets what to call when something changes that the page around the canvas
+ * shows. The gameplay itself knows nothing about the page.
+ * @param {function()} listener
+ */
+export function onGameChange(listener) {
+  reportChange = listener;
+}
 
 /**
  * Throws out particles. Shape 0 is a dot, 1 a leaf and 2 a heart.
@@ -39,38 +46,6 @@ function addParticles(x, y, count, color, speed = 140, shape = 0) {
       shape,
     });
   }
-}
-
-/**
- * Where the next toss starts.
- * @return {{x: number, y: number}}
- */
-export function getTossStart() {
-  return getTrunkTip(elephantAt(game.level, game.tosserIndex, game.clock));
-}
-
-/**
- * The toss being aimed, or null.
- * @return {?{x: number, y: number, power: number}}
- */
-export function getTossVelocity() {
-  if (game.pull) {
-    const distance = Math.hypot(game.pull.x, game.pull.y);
-    const power = clamp(distance / 130, 0, 1);
-    return distance < 14 ? null : {
-      x: -game.pull.x / distance * power * MAX_TOSS_SPEED,
-      y: -game.pull.y / distance * power * MAX_TOSS_SPEED,
-      power,
-    };
-  }
-  if (aim.isActive) {
-    return {
-      x: cos(aim.angle) * aim.power * MAX_TOSS_SPEED,
-      y: sin(aim.angle) * aim.power * MAX_TOSS_SPEED,
-      power: aim.power,
-    };
-  }
-  return null;
 }
 
 /**
@@ -136,16 +111,6 @@ export function pressToss() {
 }
 
 /**
- * Hides the panels, and shows the scenery and the text for the current mode.
- */
-function refreshScreen() {
-  getElement('win-panel').hidden = true;
-  getElement('skip-bar').hidden = true;
-  refreshBackdrop();
-  updateInterface();
-}
-
-/**
  * Starts a level.
  * @param {number} index
  */
@@ -168,7 +133,7 @@ export function startLevel(index) {
     modeTime: 0,
   });
   updateAim({isActive: 0, angle: getStartAngle(0)});
-  refreshScreen();
+  reportChange();
 }
 
 /**
@@ -194,9 +159,14 @@ export function skipLevel() {
  * Goes back to the title screen.
  */
 export function showHome() {
-  updateGame({mode: 'home', baby: null, pull: null, particles: []});
-  scheduleSanta();
-  refreshScreen();
+  updateGame({
+    mode: 'home',
+    homeOpenedAt: game.clock,
+    baby: null,
+    pull: null,
+    particles: [],
+  });
+  reportChange();
 }
 
 /**
@@ -215,7 +185,7 @@ export function tossBaby() {
   updateGame({baby, mode: 'fly', modeTime: 0, trail: []});
   playSound('toss');
   playSound('honk');
-  updateInterface();
+  reportChange();
 }
 
 /**
@@ -247,7 +217,7 @@ function playContactSound(event) {
  * Shakes off some snow when the baby knocks into something.
  */
 function handleKnock() {
-  if (snowLevel && game.clock - (game.baby.snowedAt || -1) > 0.2) {
+  if (SNOW_LEVEL && game.clock - (game.baby.snowedAt || -1) > 0.2) {
     game.baby.snowedAt = game.clock;
     addParticles(game.baby.x, game.baby.y, 7, '#ffffff', 110);
   }
@@ -257,7 +227,7 @@ function handleKnock() {
  * Squashes the mushroom that the baby bounced on, which is the nearest one.
  */
 function handleBounce() {
-  if (snowLevel) {
+  if (SNOW_LEVEL) {
     addParticles(game.baby.x, game.baby.y + 14, 14, '#ffffff', 190);
   }
   const distances = game.level.mushrooms.map(
@@ -274,7 +244,7 @@ function handleSmash() {
   playSound('smash');
   addParticles(
       game.baby.x, game.baby.y, 18, ['#9ccc4a', '#d3ee8a', '#5d8a2a'], 260, 1);
-  updateGame({shakeTime: reducedMotion ? 0 : 0.25});
+  updateGame({shakeTime: 0.25});
 }
 
 /**
@@ -295,11 +265,11 @@ function handleDrop() {
   addParticles(
       landedAt.x, landedAt.y + 16, 16, ['#5cc48b', '#3fa877', '#ffd98a'], 170,
       1);
-  if (snowLevel) {
+  if (SNOW_LEVEL) {
     addParticles(landedAt.x, landedAt.y + 18, 22, '#ffffff', 230);
   }
   playSound('drop');
-  updateInterface();
+  reportChange();
 }
 
 /**
@@ -325,7 +295,7 @@ function handleCatch() {
     recordResult(
         game.levelIndex, bellCount, bellCount === 3 && !game.dropCount);
   }
-  updateInterface();
+  reportChange();
 }
 
 /**
@@ -401,7 +371,7 @@ function ringBells() {
       bell.isRung = 1;
       addParticles(bell.x, bell.y, 10, ['#ffd23f', '#fff0b0'], 150);
       playSound('star');
-      updateInterface();
+      reportChange();
     }
   }
 }
@@ -436,7 +406,7 @@ function updateFlight() {
  */
 function returnToAim() {
   updateGame({mode: 'aim', baby: null, modeTime: 0});
-  updateInterface();
+  reportChange();
 }
 
 /**
@@ -458,7 +428,7 @@ function updateCelebration() {
   }
   if (game.modeTime > 2.2) {
     updateGame({mode: 'win'});
-    showWinPanel();
+    reportChange();
   }
 }
 

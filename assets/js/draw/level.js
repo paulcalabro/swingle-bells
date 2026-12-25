@@ -2,7 +2,7 @@
  * @fileoverview A level: what stands in it, the bells, the aim, and the actors.
  */
 
-import {getTossStart, getTossVelocity} from '../gameplay.js';
+import {getTossStart, getTossVelocity} from '../aiming.js';
 import {BELL_DATA, GROUND_Y, WORLD_WIDTH} from '../levels.js';
 import {clamp, sin} from '../math.js';
 import {gameCtx, reducedMotion} from '../page.js';

@@ -6,10 +6,11 @@
 import {GROUND_Y, WORLD_HEIGHT, WORLD_WIDTH} from '../levels.js';
 import {createRandom, sin, TAU} from '../math.js';
 import {gameCtx, reducedMotion} from '../page.js';
+import {BULB_COLORS, SNOW_LEVEL} from '../settings.js';
 import {game, view} from '../state.js';
 
 import {drawLeaf, fillCircle, fillEllipse, strokeLine} from './shapes.js';
-import {drawDrift, snowLevel} from './snow.js';
+import {drawDrift} from './snow.js';
 
 /**
  * The scenery colors for each primate: three for the sky, two for the far
@@ -127,14 +128,15 @@ function paintCanopyLayer(ctx, palette, shape, layer, random) {
       bumpHeight * view.scale * (0.35 + random() * 0.3)
     ]);
   }
-  if (snowLevel) {
+  if (SNOW_LEVEL) {
     ctx.fillStyle = '#fff';
-    ctx.globalAlpha = [0, 0.22, 0.38, 0.5][snowLevel] * (1 - layer * 0.22);
+    ctx.globalAlpha = [0, 0.22, 0.38, 0.5][SNOW_LEVEL] * (1 - layer * 0.22);
     ctx.beginPath();
     for (const [x, y, radiusX, radiusY] of bumps) {
-      ctx.moveTo(x + radiusX, y - (2 + snowLevel * 2) * view.scale);
+      ctx.moveTo(x + radiusX, y - (2 + SNOW_LEVEL * 2) * view.scale);
       ctx.ellipse(
-          x, y - (2 + snowLevel * 2) * view.scale, radiusX, radiusY, 0, 0, TAU);
+          x, y - (2 + SNOW_LEVEL * 2) * view.scale, radiusX, radiusY, 0, 0,
+          TAU);
     }
     ctx.fill();
     ctx.globalAlpha = 1;
@@ -242,7 +244,7 @@ function paintGround(ctx, palette, random, groundY) {
     ctx.lineTo(x + 6 * view.scale, groundY + 4 * view.scale);
     ctx.fill();
   }
-  if (snowLevel) {
+  if (SNOW_LEVEL) {
     ctx.save();
     ctx.translate(0, groundY);
     ctx.scale(view.scale, view.scale);
@@ -296,9 +298,6 @@ function paintBackdrop(palette, seed, isHome) {
   paintCornerLeaves(ctx, palette, random);
   return buffer;
 }
-
-export const BULB_COLORS =
-    ['#ff4d5e', '#ffd23f', '#53d8a2', '#5db9ff', '#ff8ad1'];
 
 /**
  * Draws a string of Christmas lights.
@@ -362,22 +361,25 @@ export function drawFireflies(left, right) {
 /** The scenery, painted once and reused. */
 let backdrop = null;
 
-/**
- * Paints the backdrop again for the current screen.
- */
-export function refreshBackdrop() {
-  if (view.width) {
-    backdrop = game.mode === 'home' ?
-        paintBackdrop(HOME_PALETTE, 3, 1) :
-        paintBackdrop(PALETTES[game.level.kind], game.levelIndex + 20);
-  }
-}
+/** The screen and the window size that the backdrop was painted for. */
+let backdropKey = '';
 
 /**
- * Draws the scenery that was painted last.
+ * Draws the scenery. It is only painted again for another screen, or when the
+ * window changes.
  * @param {!CanvasRenderingContext2D} ctx
  */
 export function drawBackdrop(ctx) {
+  const isHome = game.mode === 'home';
+  const key = [
+    isHome ? 'home' : game.levelIndex, view.width, view.height, view.pixelRatio
+  ].join();
+  if (view.width && view.height && key !== backdropKey) {
+    backdropKey = key;
+    backdrop = isHome ?
+        paintBackdrop(HOME_PALETTE, 3, 1) :
+        paintBackdrop(PALETTES[game.level.kind], game.levelIndex + 20);
+  }
   if (backdrop) {
     ctx.drawImage(backdrop, 0, 0);
   }

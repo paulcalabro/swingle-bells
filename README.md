@@ -17,6 +17,8 @@ Pull back anywhere and let go to toss. Tap in the air to let go of vines or use 
 - `assets/css/style.css`: the styling
 - `assets/js/`: the game, in JavaScript modules. `main.js` starts it, and `draw/` holds everything that draws
   - `state.js` holds the state of play. Only `gameplay.js` changes it, and everything else reads it
+  - `aiming.js` works out the toss that the player is aiming
+  - `settings.js` holds choices that both the gameplay and the drawing follow, such as how much it snows
   - `progress.js` keeps the player's progress in the browser, and carries over progress from version 1.0.2 and earlier
 - `assets/audio/music.mp3`: the music
 - `tests/`: the tests
@@ -30,7 +32,7 @@ Browsers only load JavaScript modules from a web server, so opening `index.html`
 
 ## Testing
 
-Run `npm test`. It needs [Node.js](https://nodejs.org) 20 or later, and nothing to install. The tests check the physics, that every level can be finished with all three bells, that saved progress is kept, that the sound button and the music work, and that the workflow files have a blank line between steps and a full sentence as the title of each. GitHub also runs them on every push, and shows the results on the summary page of the run. Below them, [github-test-reporter](https://github.com/ctrf-io/github-test-reporter) compares them with earlier runs.
+Run `npm test`. It needs [Node.js](https://nodejs.org) 20 or later, and nothing to install. The tests check the physics, the game from the first toss to the win, that every level can be finished with all three bells, that saved progress is kept, that the sound button and the music work, that the gameplay and the drawing stay apart, and that the workflow files have a blank line between steps and a full sentence as the title of each. GitHub also runs them on every push, and shows the results on the summary page of the run. Below them, [github-test-reporter](https://github.com/ctrf-io/github-test-reporter) compares them with earlier runs.
 
 A second workflow, "Lint YAML", checks every YAML file, including the workflows, with [yamllint](https://github.com/adrienverge/yamllint), [actionlint](https://github.com/rhysd/actionlint), and [zizmor](https://github.com/zizmorcore/zizmor). It runs them with [uv](https://github.com/astral-sh/uv). Every YAML file starts with `---`, and the fields are in alphabetical order, except for the main parts of a workflow: `name`, `on`, `permissions`, `env`, and `jobs`, in that order. The `name` of a step also comes first.
 

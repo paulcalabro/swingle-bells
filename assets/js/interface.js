@@ -3,7 +3,6 @@
  */
 
 import {isMuted} from './audio.js';
-import {refreshBackdrop} from './draw/scenery.js';
 import {LEVEL_SPOTS, toTreeX, toTreeY, TREE_SCALE} from './draw/tree.js';
 import {GROUND_Y, KIND_NAMES, LEVELS, WORLD_HEIGHT, WORLD_WIDTH} from './levels.js';
 import {clamp} from './math.js';
@@ -12,49 +11,29 @@ import {countBells, getLevelsDone, getResult, hasEveryResult, isEveryLevelDone} 
 import {game, updateView, view} from './state.js';
 
 /**
- * Updates the text and buttons around the canvas.
+ * Updates the text and the level buttons on the title screen.
  */
-export function updateInterface() {
-  const isHome = game.mode === 'home';
-  getElement('title-screen').hidden = !isHome;
-  for (const id
-           of ['back-button', 'restart-button', 'level-name',
-               'toolbar-spacer']) {
-    getElement(id).hidden = isHome;
-  }
-  getElement('game-toolbar').style.justifyContent = isHome ? 'flex-end' : '';
-  if (isHome) {
-    const allDone = isEveryLevelDone();
-    const litCount = countBells();
-    getElement('title-tagline').textContent = allDone ?
-        'Merry Christmas!' :
-        litCount ?
-        `Powered by peanuts and poor judgement\n${litCount} of 45 lights lit` :
-        'Powered by peanuts and poor judgement';
-    getElement('play-button').textContent = allDone ? 'Play again' :
-        getLevelsDone()                             ? 'Keep going' :
-                                                      'Play';
-    [...getElement('level-buttons').children].forEach((button, index) => {
-      button.disabled = index > getLevelsDone();
-      button.setAttribute(
-          'aria-label',
-          `Level ${index + 1}, ${LEVELS[index].name}, ${
-              KIND_NAMES[LEVELS[index].kind]}${
-              index > getLevelsDone() ? ', locked' :
-                  getResult(index) ? `, ${getResult(index).bells} of 3 bells` :
-                                     ''}`);
-    });
-    getElement('game-tip').textContent = '';
-    return;
-  }
-  getElement('level-name').textContent =
-      `${game.levelIndex + 1}. ${game.level.name}`;
-  getElement('game-tip').textContent = game.mode === 'win' ?
-      '' :
-      game.dropCount >= 4 && game.mode === 'aim' ?
-      'Try matching the golden dots' :
-      game.level.tip;
-  getElement('skip-bar').hidden = !(game.dropCount >= 6 && game.mode === 'aim');
+function updateTitleScreen() {
+  const allDone = isEveryLevelDone();
+  const litCount = countBells();
+  getElement('title-tagline').textContent = allDone ?
+      'Merry Christmas!' :
+      litCount ?
+      `Powered by peanuts and poor judgement\n${litCount} of 45 lights lit` :
+      'Powered by peanuts and poor judgement';
+  getElement('play-button').textContent = allDone ? 'Play again' :
+      getLevelsDone()                             ? 'Keep going' :
+                                                    'Play';
+  [...getElement('level-buttons').children].forEach((button, index) => {
+    button.disabled = index > getLevelsDone();
+    button.setAttribute(
+        'aria-label',
+        `Level ${index + 1}, ${LEVELS[index].name}, ${
+            KIND_NAMES[LEVELS[index].kind]}${
+            index > getLevelsDone() ? ', locked' :
+                getResult(index)    ? `, ${getResult(index).bells} of 3 bells` :
+                                      ''}`);
+  });
 }
 
 /**
@@ -79,7 +58,7 @@ function getBellIcon(isRung) {
 /**
  * Shows the result of a finished level.
  */
-export function showWinPanel() {
+function showWinPanel() {
   const bellCount = game.bells.filter((bell) => bell.isRung).length;
   const isLast = game.levelIndex === LEVELS.length - 1;
   const allDone = isLast && hasEveryResult();
@@ -106,10 +85,42 @@ export function showWinPanel() {
   getElement('win-message').textContent = message;
   getElement('next-button').textContent = isLast ? 'See the tree' : 'Next';
   getElement('win-panel').hidden = false;
-  updateInterface();
   getElement('next-button').focus({
     preventScroll: true,
   });
+}
+
+/**
+ * Updates the text, the buttons, and the panels around the canvas. Called when
+ * the game changes.
+ */
+export function updateInterface() {
+  const isHome = game.mode === 'home';
+  getElement('title-screen').hidden = !isHome;
+  for (const id
+           of ['back-button', 'restart-button', 'level-name',
+               'toolbar-spacer']) {
+    getElement(id).hidden = isHome;
+  }
+  getElement('game-toolbar').style.justifyContent = isHome ? 'flex-end' : '';
+  getElement('win-panel').hidden = true;
+  if (isHome) {
+    getElement('game-tip').textContent = '';
+    getElement('skip-bar').hidden = true;
+    updateTitleScreen();
+    return;
+  }
+  getElement('level-name').textContent =
+      `${game.levelIndex + 1}. ${game.level.name}`;
+  getElement('game-tip').textContent = game.mode === 'win' ?
+      '' :
+      game.dropCount >= 4 && game.mode === 'aim' ?
+      'Try matching the golden dots' :
+      game.level.tip;
+  getElement('skip-bar').hidden = !(game.dropCount >= 6 && game.mode === 'aim');
+  if (game.mode === 'win') {
+    showWinPanel();
+  }
 }
 
 /**
@@ -155,7 +166,6 @@ export function resizeGame() {
       height: buttonSize + 'px',
     });
   });
-  refreshBackdrop();
 }
 
 /**

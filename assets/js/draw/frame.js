@@ -3,13 +3,14 @@
  */
 
 import {randomBetween} from '../math.js';
-import {gameCtx} from '../page.js';
+import {gameCtx, reducedMotion} from '../page.js';
+import {SNOW_LEVEL} from '../settings.js';
 import {game, view} from '../state.js';
 
 import {drawLevel} from './level.js';
 import {drawOrchestra} from './orchestra.js';
 import {drawBackdrop, drawFireflies} from './scenery.js';
-import {drawFlakes, snowLevel} from './snow.js';
+import {drawFlakes} from './snow.js';
 import {drawTitle} from './title.js';
 
 /**
@@ -18,7 +19,7 @@ import {drawTitle} from './title.js';
 export function drawFrame() {
   gameCtx.setTransform(1, 0, 0, 1, 0, 0);
   drawBackdrop(gameCtx);
-  const shakeSize = game.shakeTime * 10;
+  const shakeSize = reducedMotion ? 0 : game.shakeTime * 10;
   gameCtx.setTransform(
       view.pixelRatio * view.scale, 0, 0, view.pixelRatio * view.scale,
       view.pixelRatio * (view.offsetX + randomBetween(-shakeSize, shakeSize)),
@@ -38,7 +39,7 @@ export function drawFrame() {
   }
   drawOrchestra(left, right);
   drawFlakes(gameCtx, 1, left, right, top, bottom);
-  if (!isHome && !snowLevel && game.level.kind > 1) {
+  if (!isHome && !SNOW_LEVEL && game.level.kind > 1) {
     drawFireflies(left, right);
   }
 }

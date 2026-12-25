@@ -186,17 +186,8 @@ function drawSleigh(ctx, x, y, angle, time) {
   ctx.restore();
 }
 
-/** When the title screen opened. Santa sets off just after that. */
-let homeOpenedAt = 0;
-let lastRide = -1;
-
-/**
- * Makes Santa set off soon. Called when the title screen opens.
- */
-export function scheduleSanta() {
-  homeOpenedAt = game.clock;
-  lastRide = -1;
-}
+/** When the last ride began, so that its sound plays only once. */
+let lastRideStart = null;
 
 /**
  * The path across the sky: its height and its angle at an x position.
@@ -300,7 +291,8 @@ function drawTeam(ctx, flight) {
 }
 
 /**
- * Draws Santa crossing the sky, every 17 seconds.
+ * Draws Santa crossing the sky, every 17 seconds. The first ride starts just
+ * after the title screen opens.
  * @param {!CanvasRenderingContext2D} ctx
  * @param {number} left
  * @param {number} right
@@ -312,15 +304,16 @@ export function drawSantaRide(ctx, left, right) {
   const span = right - left + length + 120;
   const duration = isWide ? 9.5 : 7;
   const interval = 17;
-  const elapsed = game.clock - homeOpenedAt - 1.2;
+  const elapsed = game.clock - game.homeOpenedAt - 1.2;
   if (elapsed < 0 && !reducedMotion) {
     return;
   }
   const ride = Math.floor(elapsed / interval);
   const progress =
       reducedMotion ? 0.62 : (elapsed - ride * interval) / duration;
-  if (ride !== lastRide) {
-    lastRide = ride;
+  const rideStart = game.homeOpenedAt + ride * interval;
+  if (rideStart !== lastRideStart) {
+    lastRideStart = rideStart;
     playSound('sleigh');
   }
   if (progress > 1.35) {

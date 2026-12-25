@@ -7,12 +7,12 @@ import {GROUND_Y, LEVELS} from '../levels.js';
 import {sin, TAU} from '../math.js';
 import {reducedMotion} from '../page.js';
 import {countBells, getLevelsDone, getResult, isEveryLevelDone} from '../progress.js';
+import {BULB_COLORS, SNOW_LEVEL} from '../settings.js';
 import {game} from '../state.js';
 
 import {drawHead} from './primate.js';
-import {BULB_COLORS} from './scenery.js';
 import {drawBell, drawStar, fillCircle, fillEllipse} from './shapes.js';
-import {drawDrift, SNOW_COLORS, snowLevel} from './snow.js';
+import {drawDrift, SNOW_COLORS} from './snow.js';
 
 export const LEVEL_SPOTS = [];
 {
@@ -142,7 +142,7 @@ function drawTierSnow(ctx, i, y, tierHeight, tierWidth) {
         fillEllipse(
             ctx, edgeX - side * 2, edgeY + offset, 5.2,
             (2.6 + 1.5 * Math.abs(sin(along * 23 + i))) *
-                [0, 0.6, 1, 1.4][snowLevel],
+                [0, 0.6, 1, 1.4][SNOW_LEVEL],
             color, side * 0.7);
       }
     }
@@ -159,7 +159,7 @@ function drawTier(ctx, i) {
   const tierHeight = 126;
   const tierWidth = 74 + i * 31;
   fillTier(ctx, i, y, tierHeight, tierWidth);
-  if (snowLevel) {
+  if (SNOW_LEVEL) {
     drawTierSnow(ctx, i, y, tierHeight, tierWidth);
   }
 }

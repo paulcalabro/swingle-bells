@@ -2,13 +2,14 @@
  * @fileoverview The elephants, the clown, and the baby in a level.
  */
 
-import {getTossVelocity} from '../gameplay.js';
+import {getTossVelocity} from '../aiming.js';
 import {clamp, cos, lerp, sin} from '../math.js';
 import {gameCtx} from '../page.js';
 import {elephantAt, getTrunkTip, MAX_TOSS_SPEED} from '../physics.js';
+import {PEANUT_TIMES} from '../settings.js';
 import {game} from '../state.js';
 
-import {drawClown, drawClownLeg, drawPeanut, PEANUT_TIMES} from './clown.js';
+import {drawClown, drawClownLeg, drawPeanut} from './clown.js';
 import {drawElephant} from './elephant.js';
 import {drawPrimate} from './primate.js';
 import {strokeLine} from './shapes.js';

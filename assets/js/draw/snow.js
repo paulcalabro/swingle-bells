@@ -4,12 +4,11 @@
 
 import {getFraction, sin} from '../math.js';
 import {reducedMotion} from '../page.js';
+import {SNOW_LEVEL} from '../settings.js';
 import {game} from '../state.js';
 
 import {fillCircle} from './shapes.js';
 
-/** How much it snows: 0 is none, 1 flurries, 2 snowfall and 3 a blizzard. */
-export const snowLevel = 2;
 export const SNOW_COLORS = ['#f4f9ff', '#bcd0e8'];
 const FLAKE_COUNTS = [0, 26, 70, 170];
 const WIND_SPEEDS = [0, 10, 20, 95];
@@ -29,7 +28,7 @@ fillCircle(flakeSprite.getContext('2d'), 12, 12, 11, '#fff');
  * @param {number} bottom
  */
 export function drawFlakes(ctx, inFront, left, right, top, bottom) {
-  if (!snowLevel) {
+  if (!SNOW_LEVEL) {
     return;
   }
   const width = right - left + 60;
@@ -38,10 +37,10 @@ export function drawFlakes(ctx, inFront, left, right, top, bottom) {
   const count = Math.min(
       inFront ? 260 : 420,
       Math.round(
-          FLAKE_COUNTS[snowLevel] * (inFront ? 0.55 : 1) * width * height /
+          FLAKE_COUNTS[SNOW_LEVEL] * (inFront ? 0.55 : 1) * width * height /
           320000));
-  const gust = WIND_SPEEDS[snowLevel] * time +
-      sin(time * 0.35) * (snowLevel === 3 ? 90 : 34);
+  const gust = WIND_SPEEDS[SNOW_LEVEL] * time +
+      sin(time * 0.35) * (SNOW_LEVEL === 3 ? 90 : 34);
   ctx.fillStyle = '#fff';
   for (let tier = 0; tier < 3; tier++) {
     ctx.globalAlpha = inFront ? 0.95 - tier * 0.12 : 0.4 + tier * 0.14;
@@ -52,8 +51,8 @@ export function drawFlakes(ctx, inFront, left, right, top, bottom) {
           getFraction(sin(i * 78.233 + (inFront ? 3 : 9)) * 12543.123);
       const radius = inFront ? 1.9 + seedX * 2.3 + (i % 17 === 0 ? 2.2 : 0) :
                                0.8 + seedX * 1.3;
-      const speed =
-          (inFront ? 46 : 26) * (1 + seedY * 0.7) * (snowLevel === 3 ? 2.3 : 1);
+      const speed = (inFront ? 46 : 26) * (1 + seedY * 0.7) *
+          (SNOW_LEVEL === 3 ? 2.3 : 1);
       const x = left - 30 +
           getFraction(
               (seedX * width +
@@ -79,10 +78,10 @@ export function drawFlakes(ctx, inFront, left, right, top, bottom) {
  * @param {number} height
  */
 export function drawDrift(ctx, x1, x2, y, height) {
-  if (!snowLevel) {
+  if (!SNOW_LEVEL) {
     return;
   }
-  height *= [0, 0.55, 1, 1.45][snowLevel];
+  height *= [0, 0.55, 1, 1.45][SNOW_LEVEL];
   const bumps = Math.max(2, Math.round((x2 - x1) / 15));
   const bumpWidth = (x2 - x1) / bumps;
   const tracePath = (offset) => {

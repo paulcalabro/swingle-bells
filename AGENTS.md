@@ -20,6 +20,7 @@ GitHub runs the tests and the linters on every push. It uses the linter versions
 - Follow Google's [HTML/CSS](https://google.github.io/styleguide/htmlcssguide.html) and [JavaScript](https://google.github.io/styleguide/jsguide.html) style guides. `clang-format --style=Google` formats the JavaScript.
 - Use names that say what a thing is, and describe functions with JSDoc.
 - Only `gameplay.js` changes the state of play in `state.js`, and only `interface.js` changes the view. Everything else reads them.
+- Keep the gameplay and the drawing apart. `gameplay.js` never imports from `draw/` or the files for the page, and `draw/` never imports `gameplay.js`. Put what both need in `state.js`, `settings.js`, or `aiming.js`. `tests/structure.test.js` checks this.
 - Keep players' saved progress. If a storage key or its format changes, carry over the old data, and test that.
 - Every level must be possible to finish with all three bells. If the physics or a level changes, `tests/levels.test.js` may need new tosses.
 

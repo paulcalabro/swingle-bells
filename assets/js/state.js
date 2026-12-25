@@ -47,6 +47,8 @@ const gameState = {
   pull: null,
   // Seconds since the mode last changed.
   modeTime: 0,
+  // When the title screen opened.
+  homeOpenedAt: 0,
   particles: [],
   brokenBamboo: {},
   // Where the baby was when it was caught or dropped.

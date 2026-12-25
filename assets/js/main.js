@@ -6,8 +6,8 @@
 
 import {addAudioStart, addButtonControls, addKeyControls, addPointerControls} from './controls.js';
 import {drawFrame} from './draw/frame.js';
-import {showHome, update} from './gameplay.js';
-import {createLevelButtons, resizeGame, updateSoundButton} from './interface.js';
+import {onGameChange, showHome, update} from './gameplay.js';
+import {createLevelButtons, resizeGame, updateInterface, updateSoundButton} from './interface.js';
 import {TIME_STEP} from './physics.js';
 
 let lastFrameTime = 0;
@@ -35,6 +35,7 @@ addPointerControls();
 addKeyControls();
 addEventListener('resize', resizeGame);
 
+onGameChange(updateInterface);
 updateSoundButton();
 resizeGame();
 showHome();
