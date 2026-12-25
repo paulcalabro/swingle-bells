@@ -1,0 +1,12 @@
+extends: default
+
+rules:
+  # Files here don't start with "---".
+  document-start: disable
+
+  # Everything is sorted by name.
+  key-ordering: enable
+
+  # GitHub's own setting is called "on", which YAML can read as "true".
+  truthy:
+    check-keys: false

@@ -10,7 +10,7 @@ import {test} from 'node:test';
 const WORKFLOWS = new URL('../.github/workflows/', import.meta.url);
 
 /** A title that starts with a capital letter and ends with punctuation. */
-const SENTENCE_TITLE = /^\s*- name: (["']?)[A-Z].*[.!?]\1$/;
+const SENTENCE = /^(["']?)[A-Z].*[.!?]\1$/;
 
 /**
  * Finds the first line of every step.
@@ -48,6 +48,27 @@ function hasRoomAbove(lines, step) {
   return !lines[above].trim() || /^\s*steps:\s*$/.test(lines[above]);
 }
 
+/**
+ * Finds the title of a step. Its fields are sorted, so any line can hold it.
+ * @param {!Array<string>} lines
+ * @param {number} step
+ * @return {string} The title, or an empty text if there is none.
+ */
+function getTitle(lines, step) {
+  const fieldIndent = lines[step].indexOf('- ') + 2;
+  for (let index = step; index < lines.length; index++) {
+    const indent = lines[index].search(/\S/);
+    if (index > step && indent >= 0 && indent < fieldIndent) {
+      break;
+    }
+    const field = lines[index].slice(fieldIndent);
+    if (field.startsWith('name: ')) {
+      return field.slice('name: '.length).trim();
+    }
+  }
+  return '';
+}
+
 for (const file of readdirSync(WORKFLOWS)) {
   if (!/\.ya?ml$/.test(file)) {
     continue;
@@ -66,8 +87,8 @@ for (const file of readdirSync(WORKFLOWS)) {
   test(`${file} has a sentence as the title of each step`, () => {
     for (const step of steps) {
       assert.match(
-          lines[step], SENTENCE_TITLE,
-          `Start line ${step + 1} with a name that is a full sentence`);
+          getTitle(lines, step), SENTENCE,
+          `Give the step at line ${step + 1} a name that is a full sentence`);
     }
   });
 }

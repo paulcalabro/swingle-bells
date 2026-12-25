@@ -28,7 +28,9 @@ Browsers only load JavaScript modules from a web server, so opening `index.html`
 
 Run `npm test`. It needs [Node.js](https://nodejs.org) 20 or later, and nothing to install. The tests check the physics, that every level can be finished with all three bells, that saved progress is kept, and that the workflow files have a blank line between steps and a full sentence as the title of each. GitHub also runs them on every push, and shows the results on the summary page of the run. Below them, [github-test-reporter](https://github.com/ctrf-io/github-test-reporter) compares them with earlier runs.
 
-A second workflow checks the workflow files themselves, with [actionlint](https://github.com/rhysd/actionlint) and [zizmor](https://github.com/zizmorcore/zizmor).
+A second workflow, "Lint YAML", checks every YAML file, including the workflows, with [yamllint](https://github.com/adrienverge/yamllint), [actionlint](https://github.com/rhysd/actionlint), and [zizmor](https://github.com/zizmorcore/zizmor). It runs them with [uv](https://github.com/astral-sh/uv). In every YAML file, the fields are in alphabetical order, and yamllint checks that.
+
+The versions of Node.js, uv, and the linters are in the `env` block at the top of each workflow. Dependabot doesn't update those, so change them by hand.
 
 `.github/workflows/actions.lock` fixes the exact commit of each action that the workflows use. After adding, removing, or updating an action, or adding a workflow, run [`gh actions-lock`](https://github.com/github/gh-actions-lock) and commit the result. Don't edit the file by hand.
 

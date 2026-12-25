@@ -1,3 +1,9 @@
+env:
+  ACTIONLINT_VERSION: 1.7.12.25
+  UV_VERSION: 0.14.0
+  YAMLLINT_VERSION: 1.38.0
+  ZIZMOR_VERSION: 1.33.1
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -7,15 +13,22 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Look for mistakes with actionlint.
-        run: pipx run --spec actionlint-py==1.7.12.25 actionlint -color
+      - name: Install uv, which runs the linters.
+        run: pipx install "uv==$UV_VERSION"
 
-      - name: Look for security problems with zizmor.
-        if: ${{ !cancelled() }}
-        run: pipx run zizmor==1.33.1 --offline .
+      - name: Check the style of the YAML files with yamllint.
+        run: uvx "yamllint@$YAMLLINT_VERSION" --strict .
+
+      - if: ${{ !cancelled() }}
+        name: Look for mistakes with actionlint.
+        run: uvx --from "actionlint-py==$ACTIONLINT_VERSION" actionlint -color
+
+      - if: ${{ !cancelled() }}
+        name: Look for security problems with zizmor.
+        run: uvx "zizmor@$ZIZMOR_VERSION" --offline .
     timeout-minutes: 5
 
-name: Lint workflows
+name: Lint YAML
 
 on:
   pull_request:
