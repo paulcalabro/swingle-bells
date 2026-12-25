@@ -1,8 +1,10 @@
+---
 extends: default
 
 rules:
-  # Files here don't start with "---".
-  document-start: disable
+  # Every file starts with "---".
+  document-start:
+    level: error
 
   # Everything is sorted, except for the main parts of a workflow and the name
   # of a step, which comes first. tests/workflows.test.js checks those.
