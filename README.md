@@ -10,7 +10,11 @@ Pull back anywhere and let go to toss. Tap in the air to let go of vines or use 
 
 - `index.html`: the page
 - `assets/css/style.css`: the styling
-- `assets/js/game.js`: the game
+- `assets/js/`: the game, in JavaScript modules. `main.js` starts it, and `draw/` holds everything that draws
 - `assets/audio/music.mp3`: the music
 
-There is no build step. The code follows Google's [HTML/CSS](https://google.github.io/styleguide/htmlcssguide.html) and [JavaScript](https://google.github.io/styleguide/jsguide.html) style guides, except that `game.js` is a plain script rather than a module, so that the page also opens without a web server (but then without music).
+There is no build step. The code follows Google's [HTML/CSS](https://google.github.io/styleguide/htmlcssguide.html) and [JavaScript](https://google.github.io/styleguide/jsguide.html) style guides.
+
+## Running it locally
+
+Browsers only load JavaScript modules from a web server, so opening `index.html` directly does not work. Serve the folder instead, for example with `python -m http.server`, and open http://localhost:8000.
