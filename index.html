@@ -46,7 +46,7 @@ button.ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:
 <script>
 {
 /*SIM: the rules of the game, with no drawing in them*/
-const W=420,H=700,GY=640,GRAV=900,VMAX=820,R=13,DT=1/120,CATCH=31;
+const W=420,H=700,GY=640,GRAV=900,VMAX=820,R=13,DT=1/120,CATCH=38;
 // Elephants: x,y = feet, d = facing. e[0] tosses, the last one is the goal, any between are relays.
 // b = branches [x1,y1,x2,y2], m = mushrooms [x,y], v = vines [x,y,length], w = bamboo [x,y1,y2], j = water spouts [x,feet y,height]
 const LEVELS=[
@@ -65,13 +65,15 @@ const LEVELS=[
 {n:'Leaf glider',k:4,e:[[75,640,1],[345,480,-1]],b:[[215,330,215,560]],tip:'Tamarins glide. Tap to open the leaf, tap to close it'},
 {n:'Bath time',k:4,e:[[70,640,1],[345,230,-1]],j:[[228,640,330]],b:[[285,350,285,440]],tip:'Ride the water up, then glide'},
 {n:'Christmas Eve',k:4,e:[[340,640,-1],[75,470,1],[290,200,-1]],j:[[225,640,300]],v:[[175,80,240]],mv:35,tip:'The last one! Watch the wandering elephant'}];
-const STARS=[{"s":[[163,486],[182,438],[208,388]],"a":[[191,-637]]},{"s":[[167,457],[190,387],[217,321]],"a":[[182,-750]]},{"s":[[137,379],[60,297],[173,319]],"a":[[21,-763]]},{"s":[[164,428],[194,329],[229,240]],"a":[[145,-746]]},{"s":[[212,456],[168,260],[204,190]],"a":[[-420,-694],[214,-632]]},{"s":[[156,404],[180,285],[235,251]],"a":[[89,-772]]},{"s":[[116,370],[267,260],[204,253]],"a":[[-82,-761]]},{"s":[[223,513],[292,300],[353,290]],"a":[[94,-383]]},{"s":[[229,460],[325,293],[335,159]],"a":[[-302,-599],[688,-348]]},{"s":[[42,448],[80,366],[176,327]],"a":[[-493,-642]]},{"s":[[203,529],[223,591],[249,433]],"a":[[104,-371]]},{"s":[[208,461],[300,276],[392,133]],"a":[[-472,-640],[552,-359]]},{"s":[[153,431],[179,330],[235,292]],"a":[[108,-709]]},{"s":[[155,407],[196,293],[226,187]],"a":[[115,-706]]},{"s":[[206,483],[398,169],[115,312]],"a":[[-541,-515],[468,-642]]}];/*STARDATA*/
+const STARS=[{"s":[[162,418],[184,308],[227,206]],"a":[[107,-799]]},{"s":[[164,465],[186,393],[214,330]],"a":[[159,-699]]},{"s":[[43,433],[74,343],[171,319]],"a":[[-404,-661]]},{"s":[[34,422],[103,333],[185,265]],"a":[[-409,-643]]},{"s":[[223,457],[183,275],[234,216]],"a":[[-351,-689],[379,-615]]},{"s":[[52,370],[82,237],[169,149]],"a":[[-287,-766]]},{"s":[[54,442],[156,368],[278,318]],"a":[[-611,-545]]},{"s":[[245,551],[292,344],[332,296]],"a":[[116,-407]]},{"s":[[245,446],[346,286],[255,299]],"a":[[-174,-583],[548,-367]]},{"s":[[176,417],[219,313],[299,297]],"a":[[178,-714]]},{"s":[[192,452],[223,591],[246,417]],"a":[[82,-494]]},{"s":[[222,471],[202,300],[289,281]],"a":[[-377,-576],[499,-291]]},{"s":[[157,401],[192,280],[267,297]],"a":[[109,-747]]},{"s":[[156,406],[200,297],[228,191]],"a":[[117,-694]]},{"s":[[235,268],[295,288],[358,236]],"a":[[-90,-672],[427,-497]]}];/*STARDATA*/
 const el=a=>({x:a[0],y:a[1],d:a[2]});
 const goalAt=(L,i,t)=>{const e=el(L.e[i]);if(L.mv&&i===L.e.length-1)e.x+=Math.sin(t*.9)*L.mv;return e};
 const hold=e=>({x:e.x+e.d*56,y:e.y-86});
 const ledge=(L,i)=>{const e=L.e[i],m=L.mv&&i===L.e.length-1?L.mv:0;return e[0]<W/2?[8,e[1]+9,e[0]+44+m,e[1]+9]:[e[0]-44-m,e[1]+9,W-8,e[1]+9]};
 const solids=L=>{const s=(L.b||[]).map(b=>({s:b,r:9}));L.e.forEach((e,i)=>e[1]<GY&&s.push({s:ledge(L,i),r:9,l:1}));(L.w||[]).forEach((w,i)=>s.push({s:[w[0],w[1],w[0],w[2]],r:8,w:i}));return s};
 const shot=(L,i,vx,vy,t)=>{const h=hold(goalAt(L,i,t));return{x:h.x,y:h.y,vx,vy,i,t,age:0,on:-1,th:0,om:0,cool:[],used:0,glide:0,slow:0,broke:{},rot:0}};
+// A catch is any touch: the trunk, the head or the body
+const touches=(e,p)=>[[56,-86,CATCH],[52,-55,28],[18,-60,40],[-10,-42,44]].some(([x,y,r])=>Math.hypot(p.x-e.x-e.d*x,p.y-e.y-y)<r);
 function tap(L,p){
   if(p.on>=0){const v=L.v[p.on],c=Math.cos(p.th),s=Math.sin(p.th);p.vx=v[2]*p.om*c*1.12;p.vy=-v[2]*p.om*s*1.12-250;p.cool[p.on]=p.t+.7;p.on=-1;return'letgo'}
   if(L.k===1&&!p.used){p.used=1;p.vy=-540;return'leap'}
@@ -99,7 +101,7 @@ function step(L,S,p){
     p.slow=Math.hypot(p.vx,p.vy)<45&&!p.glide?p.slow+DT:0;
     if(p.y>GY-R||p.slow>.35||p.age>25)ev.push('drop');
   }
-  if(p.age>.15)for(let i=p.i+1;i<L.e.length;i++){const h=hold(goalAt(L,i,p.t));if(Math.hypot(p.x-h.x,p.y-h.y)<CATCH){p.got=i;ev.push('catch')}}
+  if(p.age>.15)for(let i=p.i+1;i<L.e.length;i++)if(touches(goalAt(L,i,p.t),p)){p.got=i;ev.push('catch');break}
   return ev}
 const starR=L=>L.k===2?44:31;
 /*END*/
@@ -114,12 +116,14 @@ const total=()=>Object.values(save.r).reduce((a,r)=>a+r.s,0);
 
 /* ---------- sound ---------- */
 let ac=null,mg=null,mute=false,mus=null;try{mute=localStorage.getItem('trunk-mute')==='1'}catch(e){}
-function wake(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{ac=new A();mg=ac.createGain();mg.gain.value=mute?0:.5;mg.connect(ac.destination);song()}catch(e){ac=null}}else if(ac.state!=='running')ac.resume().catch(()=>{})}
+function wake(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{ac=new A();mg=ac.createGain();mg.gain.value=mute?0:.5;const lim=ac.createDynamicsCompressor();lim.threshold.value=-8;lim.ratio.value=8;mg.connect(lim);lim.connect(ac.destination);song()}catch(e){ac=null}}else if(ac.state!=='running')ac.resume().catch(()=>{})}
 function note(f,t,d,v,type='sine',f2){if(!ac)return;const o=ac.createOscillator(),q=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(v,t+.012);q.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(q);q.connect(mg);o.start(t);o.stop(t+d+.05)}
 const hz=n=>440*2**((n-69)/12);
-// Jingle Bells (James Lord Pierpont, 1857), as a soft kalimba: midi note, beats
-const JB=[76,1,76,1,76,2,76,1,76,1,76,2,76,1,79,1,72,1.5,74,.5,76,4,77,1,77,1,77,1.5,77,.5,77,1,76,1,76,1.5,76,.5],TUNE=[...JB,76,1,74,1,74,1,76,1,74,2,79,2,...JB,79,1,79,1,77,1,74,1,72,4];
-function song(){let i=0,t=ac.currentTime+.4;clearInterval(mus);mus=setInterval(()=>{if(ac.state!=='running')return;if(t<ac.currentTime)t=ac.currentTime+.1;while(t<ac.currentTime+.5){const n=TUNE[i],b=TUNE[i+1]*.36;note(hz(n-12),t,.9,.10);note(hz(n),t,.35,.035,'triangle');if(b>.4)note(hz(n<76?48:43),t,.7,.07);t+=b;i+=2;if(i>=TUNE.length){i=0;t+=5}}},120)}
+// The music is music.mp3: an original slow, wistful arrangement of Jingle Bells (James Lord Pierpont, 1857).
+// The file holds a second of overlap at each end, so the loop points below join without a gap.
+const LOOP=[1,1+32*4*60/94];
+function song(){fetch('music.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,n)=>ac.decodeAudioData(b,y,n))).then(b=>{const n=ac.createBufferSource(),q=ac.createGain();n.buffer=b;n.loop=true;n.loopStart=LOOP[0];n.loopEnd=LOOP[1];q.gain.setValueAtTime(0,ac.currentTime);q.gain.linearRampToValueAtTime(.6,ac.currentTime+1.5);n.connect(q);q.connect(mg);n.start(0,LOOP[0]);mus=n}).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(ac)(document.hidden?ac.suspend():ac.resume()).catch(()=>{})});
 const SFX={crunch(t){for(let i=0;i<5;i++)note(rnd(500,1100),t+i*.09,.05,.09,'square',160)},
 honk(t){for(const[a,d]of[[0,.09],[.13,.2]]){note(370,t+a,d,.07,'sawtooth',330);note(466,t+a,d,.05,'square',415)}},
 toss(t){note(200,t,.25,.22,'triangle',720);note(620,t+.08,.12,.12,'sine',900);note(700,t+.22,.14,.12,'sine',1050)},
