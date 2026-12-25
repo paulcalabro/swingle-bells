@@ -26,4 +26,4 @@ Browsers only load JavaScript modules from a web server, so opening `index.html`
 
 ## Testing
 
-Run `npm test`. It needs [Node.js](https://nodejs.org) 20 or later, and nothing to install. The tests check the physics, that every level can be finished with all three bells, and that saved progress is kept.
+Run `npm test`. It needs [Node.js](https://nodejs.org) 20 or later, and nothing to install. The tests check the physics, that every level can be finished with all three bells, and that saved progress is kept. GitHub also runs them on every push.
