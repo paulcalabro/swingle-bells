@@ -45,6 +45,14 @@ export function startAudio() {
 }
 
 /**
+ * Whether the browser lets the sound play.
+ * @return {boolean}
+ */
+function isAudioRunning() {
+  return audioContext?.state === 'running';
+}
+
+/**
  * Turns the sound on or off, and remembers the choice.
  */
 export function toggleSound() {
@@ -53,6 +61,30 @@ export function toggleSound() {
     masterGain.gain.value = muted ? 0 : 0.5;
   }
   writeStored(STORAGE_KEY, muted ? '1' : '0');
+}
+
+/** Whether the sound was running before the current click, tap, or key. */
+let wasRunningBeforePress = null;
+
+/**
+ * Remembers whether the sound is running. This has to happen at the start of a
+ * click, tap, or key, because the same one can start the sound.
+ */
+export function rememberSoundBeforePress() {
+  wasRunningBeforePress = isAudioRunning();
+}
+
+/**
+ * Handles the sound button. If the player's first click is on it, that click
+ * starts the sound, so it should not turn it off as well.
+ */
+export function pressSoundButton() {
+  const wasRunning = wasRunningBeforePress ?? isAudioRunning();
+  wasRunningBeforePress = null;
+  if (muted || wasRunning) {
+    toggleSound();
+  }
+  startAudio();
 }
 
 /**

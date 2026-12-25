@@ -2,7 +2,7 @@
  * @fileoverview What the player can click, tap, drag, and press.
  */
 
-import {startAudio, toggleSound} from './audio.js';
+import {pressSoundButton, rememberSoundBeforePress, startAudio} from './audio.js';
 import {cancelPull, movePull, nudgeAim, pressToss, showHome, skipLevel, startLevel, startNextLevel, startPull, tapInAir, tossBaby} from './gameplay.js';
 import {updateSoundButton} from './interface.js';
 import {canvas, getElement} from './page.js';
@@ -29,7 +29,7 @@ export function addButtonControls() {
   getElement('skip-button').onclick = skipLevel;
 
   getElement('sound-button').onclick = () => {
-    toggleSound();
+    pressSoundButton();
     updateSoundButton();
   };
 }
@@ -38,6 +38,12 @@ export function addButtonControls() {
  * Starts the sound at the first click, tap, or key.
  */
 export function addAudioStart() {
+  addEventListener('pointerdown', rememberSoundBeforePress, true);
+  addEventListener('keydown', (event) => {
+    if (!event.repeat) {
+      rememberSoundBeforePress();
+    }
+  }, true);
   addEventListener('pointerup', startAudio);
   addEventListener('keydown', startAudio);
 }
