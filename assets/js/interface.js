@@ -81,7 +81,7 @@ function getBellIcon(isRung) {
  */
 export function showWinPanel() {
   const bellCount = game.bells.filter((bell) => bell.isRung).length;
-  const isLast = game.levelIndex === 14;
+  const isLast = game.levelIndex === LEVELS.length - 1;
   const allDone = isLast && hasEveryResult();
   getElement('win-bells').innerHTML =
       [0, 1, 2].map((index) => getBellIcon(index < bellCount)).join('');

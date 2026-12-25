@@ -1,10 +1,12 @@
 /**
  * @fileoverview Checks what the sound button does, above all when it is the
- * first thing the player clicks.
+ * first thing the player clicks, and that the music tries again if it does not
+ * load.
  */
 
 import assert from 'node:assert/strict';
 import {beforeEach, test} from 'node:test';
+import {setTimeout} from 'node:timers/promises';
 
 const MUTED_KEY = 'swingle-bells-muted';
 
@@ -17,11 +19,29 @@ class FakeAudioContext {
   /** Starts out running, as it does when created during a click. */
   constructor() {
     this.state = 'running';
+    this.currentTime = 0;
   }
 
   /** @return {!Object} */
   createGain() {
-    return {gain: {}, connect: () => {}};
+    const gain = {
+      setValueAtTime: () => {},
+      linearRampToValueAtTime: () => {},
+    };
+    return {gain, connect: () => {}};
+  }
+
+  /** @return {!Object} */
+  createBufferSource() {
+    return {connect: () => {}, start: () => {}};
+  }
+
+  /**
+   * @param {!Object} data
+   * @param {function(!Object)} resolve
+   */
+  decodeAudioData(data, resolve) {
+    resolve(data);
   }
 
   /** @return {!Object} */
@@ -85,4 +105,28 @@ test('the button turns the sound off once it is playing', async () => {
   clickSoundButton(audio);
   assert.equal(audio.isMuted(), true);
   assert.equal(stored.get(MUTED_KEY), '1');
+});
+
+test('the music tries again at the next click if it did not load', async () => {
+  const audio = await loadAudio();
+  let requestCount = 0;
+  let isOnline = false;
+  globalThis.fetch = async () => {
+    requestCount++;
+    return {ok: isOnline, arrayBuffer: async () => ({})};
+  };
+  audio.startAudio();
+  audio.startAudio();
+  assert.equal(requestCount, 1, 'it asked again while still loading');
+  await setTimeout();
+  assert.equal(audio.hasMusicStarted(), false);
+
+  isOnline = true;
+  audio.startAudio();
+  await setTimeout();
+  assert.equal(audio.hasMusicStarted(), true);
+
+  audio.startAudio();
+  await setTimeout();
+  assert.equal(requestCount, 2, 'it loaded the music again while it played');
 });

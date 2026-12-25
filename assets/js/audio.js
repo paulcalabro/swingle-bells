@@ -9,6 +9,7 @@ import {readStored, writeStored} from './storage.js';
 let audioContext = null;
 let masterGain = null;
 let musicStart = null;
+let isMusicLoading = false;
 
 const STORAGE_KEY = 'swingle-bells-muted';
 
@@ -18,7 +19,8 @@ const OLD_STORAGE_KEY = 'trunk-mute';
 let muted = (readStored(STORAGE_KEY) ?? readStored(OLD_STORAGE_KEY)) === '1';
 
 /**
- * Starts the sound. Browsers only allow this after a click, tap or key.
+ * Starts the sound. Browsers only allow this after a click, tap or key. If the
+ * music did not load, the next one tries again.
  */
 export function startAudio() {
   if (!audioContext) {
@@ -35,12 +37,15 @@ export function startAudio() {
       limiter.ratio.value = 8;
       masterGain.connect(limiter);
       limiter.connect(audioContext.destination);
-      startMusic();
     } catch (error) {
       audioContext = null;
+      return;
     }
   } else if (audioContext.state !== 'running') {
     audioContext.resume().catch(() => {});
+  }
+  if (musicStart == null && !isMusicLoading) {
+    startMusic();
   }
 }
 
@@ -154,6 +159,7 @@ const MUSIC_LOOP = [1, 1 + 32 * 4 * 60 / 94];
  * Loads the music and loops it.
  */
 function startMusic() {
+  isMusicLoading = true;
   fetch('assets/audio/music.mp3')
       .then((response) => {
         if (!response.ok) {
@@ -179,7 +185,10 @@ function startMusic() {
         source.start(0, MUSIC_LOOP[0]);
         musicStart = audioContext.currentTime;
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        isMusicLoading = false;
+      });
 }
 
 document.addEventListener('visibilitychange', () => {

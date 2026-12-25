@@ -35,7 +35,6 @@ addPointerControls();
 addKeyControls();
 addEventListener('resize', resizeGame);
 
-
 updateSoundButton();
 resizeGame();
 showHome();
