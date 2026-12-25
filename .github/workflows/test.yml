@@ -11,6 +11,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read # Reads the results of earlier runs.
+      contents: read
     steps:
       - name: Check out the repository.
         uses: actions/checkout@v7.0.1
@@ -28,3 +31,29 @@ jobs:
           --test-reporter=spec --test-reporter-destination=stdout
           --test-reporter=./tests/summary-reporter.js
           --test-reporter-destination="$GITHUB_STEP_SUMMARY"
+          --test-reporter=junit --test-reporter-destination=results.xml
+
+      - name: Compare the results with earlier runs.
+        if: ${{ !cancelled() }}
+        uses: ctrf-io/github-test-reporter@v1.6.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          report-path: results.xml
+          previous-results-report: true
+          insights-report: true
+          fail-rate-report: true
+          flaky-rate-report: true
+          slowest-report: true
+          upload-artifact: true
+          integrations-config: |
+            {
+              "junit-to-ctrf": {
+                "enabled": true,
+                "action": "convert",
+                "options": {
+                  "output": "ctrf/report.json",
+                  "toolname": "node-test"
+                }
+              }
+            }

@@ -8,6 +8,7 @@ workflows:
     '.github/workflows/test.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
+        - 'ctrf-io/github-test-reporter@v1.6.0'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
@@ -19,3 +20,8 @@ dependencies:
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
+    'ctrf-io/github-test-reporter@v1.6.0':
+        ref: 'v1.6.0'
+        commit: 'sha1-fdea40942e2afa76f3e6c21a5c411f934c2a0404'
+        owner_id: 158504486
+        repo_id: 788637527
