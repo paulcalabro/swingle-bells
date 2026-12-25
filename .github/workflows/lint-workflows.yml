@@ -12,13 +12,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the repository.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Look for mistakes with actionlint
+      - name: Look for mistakes with actionlint.
         run: pipx run --spec actionlint-py==1.7.12.25 actionlint -color
 
-      - name: Look for security problems with zizmor
+      - name: Look for security problems with zizmor.
         if: ${{ !cancelled() }}
         run: pipx run zizmor==1.33.1 --offline .

@@ -1,6 +1,6 @@
 /**
- * @fileoverview Checks that the steps in the GitHub workflows are easy to tell
- * apart.
+ * @fileoverview Checks the style of the steps in the GitHub workflows: a blank
+ * line between them, and a full sentence as the title of each.
  */
 
 import assert from 'node:assert/strict';
@@ -9,15 +9,16 @@ import {test} from 'node:test';
 
 const WORKFLOWS = new URL('../.github/workflows/', import.meta.url);
 
+/** A title that starts with a capital letter and ends with punctuation. */
+const SENTENCE_TITLE = /^\s*- name: (["']?)[A-Z].*[.!?]\1$/;
+
 /**
- * Finds the steps that have no blank line above them. The first step of a job
- * doesn't need one, and a comment belongs to the step below it.
- * @param {string} text
- * @return {!Array<number>} The line numbers.
+ * Finds the first line of every step.
+ * @param {!Array<string>} lines
+ * @return {!Array<number>} The indexes of the lines.
  */
-function findCrampedSteps(text) {
-  const lines = text.split(/\r?\n/);
-  const crampedSteps = [];
+function findSteps(lines) {
+  const steps = [];
   let stepIndent = null;
   lines.forEach((line, index) => {
     const indent = line.search(/\S/);
@@ -25,31 +26,48 @@ function findCrampedSteps(text) {
       stepIndent = lines.slice(index + 1)
                        .find((next) => /^\s*- /.test(next))
                        ?.search(/\S/);
-      return;
-    }
-    if (indent !== stepIndent || !/^\s*- /.test(line)) {
-      return;
-    }
-    let above = index - 1;
-    while (/^\s*#/.test(lines[above])) {
-      above--;
-    }
-    if (lines[above].trim() && !/^\s*steps:\s*$/.test(lines[above])) {
-      crampedSteps.push(index + 1);
+    } else if (indent === stepIndent && /^\s*- /.test(line)) {
+      steps.push(index);
     }
   });
-  return crampedSteps;
+  return steps;
+}
+
+/**
+ * Whether a step has a blank line above it. The first step of a job doesn't
+ * need one, and a comment belongs to the step below it.
+ * @param {!Array<string>} lines
+ * @param {number} step
+ * @return {boolean}
+ */
+function hasRoomAbove(lines, step) {
+  let above = step - 1;
+  while (/^\s*#/.test(lines[above])) {
+    above--;
+  }
+  return !lines[above].trim() || /^\s*steps:\s*$/.test(lines[above]);
 }
 
 for (const file of readdirSync(WORKFLOWS)) {
   if (!/\.ya?ml$/.test(file)) {
     continue;
   }
+  const text = readFileSync(new URL(file, WORKFLOWS), 'utf8');
+  const lines = text.split(/\r?\n/);
+  const steps = findSteps(lines);
+
   test(`${file} has a blank line between steps`, () => {
-    const text = readFileSync(new URL(file, WORKFLOWS), 'utf8');
-    const crampedSteps = findCrampedSteps(text);
-    assert.deepEqual(
-        crampedSteps, [],
-        `Add a blank line above line ${crampedSteps.join(', ')}`);
+    for (const step of steps) {
+      assert.ok(
+          hasRoomAbove(lines, step), `Add a blank line above line ${step + 1}`);
+    }
+  });
+
+  test(`${file} has a sentence as the title of each step`, () => {
+    for (const step of steps) {
+      assert.match(
+          lines[step], SENTENCE_TITLE,
+          `Start line ${step + 1} with a name that is a full sentence`);
+    }
   });
 }
