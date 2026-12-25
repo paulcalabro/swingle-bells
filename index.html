@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Swingle Bells</title>
-<meta name="claude:search" content="Swingle Bells is a cartoon jungle arcade game about baby elephants tossing baby primates. The player pulls back and lets go to fling a monkey, lemur, orangutan, gorilla or tamarin past vines, mushrooms and bamboo into another elephant's trunk, collecting golden bells that light a Christmas tree of 15 levels. A slingshot physics puzzle for touch, mouse or keyboard.">
+<meta name="claude:search" content="Swingle Bells is a cartoon jungle arcade game about baby elephants tossing baby primates. A clown rides the tossing elephant. The player pulls back and lets go to fling a monkey, lemur, orangutan, gorilla or tamarin past vines, mushrooms and bamboo into another elephant's trunk, collecting golden bells that light a Christmas tree of 15 levels. A slingshot physics puzzle for touch, mouse or keyboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&display=swap">
 <style>
@@ -65,7 +65,7 @@ const LEVELS=[
 {n:'Leaf glider',k:4,e:[[75,640,1],[345,480,-1]],b:[[215,330,215,560]],tip:'Tamarins glide. Tap to open the leaf, tap to close it'},
 {n:'Bath time',k:4,e:[[70,640,1],[345,230,-1]],j:[[228,640,330]],b:[[285,350,285,440]],tip:'Ride the water up, then glide'},
 {n:'Christmas Eve',k:4,e:[[340,640,-1],[75,470,1],[290,200,-1]],j:[[225,640,300]],v:[[175,80,240]],mv:35,tip:'The last one! Watch the wandering elephant'}];
-const STARS=[{"s":[[231,436],[351,334],[392,307]],"a":[[450,-685]]},{"s":[[167,457],[190,387],[217,321]],"a":[[182,-750]]},{"s":[[137,379],[60,297],[173,319]],"a":[[21,-763]]},{"s":[[164,428],[194,329],[229,240]],"a":[[145,-746]]},{"s":[[212,456],[168,260],[204,190]],"a":[[-420,-694],[214,-632]]},{"s":[[156,404],[180,285],[235,251]],"a":[[89,-772]]},{"s":[[116,370],[267,260],[204,253]],"a":[[-82,-761]]},{"s":[[223,513],[292,300],[353,290]],"a":[[94,-383]]},{"s":[[229,460],[325,293],[335,159]],"a":[[-302,-599],[688,-348]]},{"s":[[42,448],[80,366],[176,327]],"a":[[-493,-642]]},{"s":[[203,529],[223,591],[249,433]],"a":[[104,-371]]},{"s":[[208,461],[300,276],[392,133]],"a":[[-472,-640],[552,-359]]},{"s":[[153,431],[179,330],[235,292]],"a":[[108,-709]]},{"s":[[155,407],[196,293],[226,187]],"a":[[115,-706]]},{"s":[[206,483],[398,169],[115,312]],"a":[[-541,-515],[468,-642]]}];/*STARDATA*/
+const STARS=[{"s":[[163,486],[182,438],[208,388]],"a":[[191,-637]]},{"s":[[167,457],[190,387],[217,321]],"a":[[182,-750]]},{"s":[[137,379],[60,297],[173,319]],"a":[[21,-763]]},{"s":[[164,428],[194,329],[229,240]],"a":[[145,-746]]},{"s":[[212,456],[168,260],[204,190]],"a":[[-420,-694],[214,-632]]},{"s":[[156,404],[180,285],[235,251]],"a":[[89,-772]]},{"s":[[116,370],[267,260],[204,253]],"a":[[-82,-761]]},{"s":[[223,513],[292,300],[353,290]],"a":[[94,-383]]},{"s":[[229,460],[325,293],[335,159]],"a":[[-302,-599],[688,-348]]},{"s":[[42,448],[80,366],[176,327]],"a":[[-493,-642]]},{"s":[[203,529],[223,591],[249,433]],"a":[[104,-371]]},{"s":[[208,461],[300,276],[392,133]],"a":[[-472,-640],[552,-359]]},{"s":[[153,431],[179,330],[235,292]],"a":[[108,-709]]},{"s":[[155,407],[196,293],[226,187]],"a":[[115,-706]]},{"s":[[206,483],[398,169],[115,312]],"a":[[-541,-515],[468,-642]]}];/*STARDATA*/
 const el=a=>({x:a[0],y:a[1],d:a[2]});
 const goalAt=(L,i,t)=>{const e=el(L.e[i]);if(L.mv&&i===L.e.length-1)e.x+=Math.sin(t*.9)*L.mv;return e};
 const hold=e=>({x:e.x+e.d*56,y:e.y-86});
@@ -107,7 +107,7 @@ const starR=L=>L.k===2?44:31;
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TAU=Math.PI*2,sin=Math.sin,cos=Math.cos,rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KIN=['monkey','lemur','orangutan','gorilla','tamarin'];
-let cw=0,ch=0,s=1,ox=0,oy=0,dpr=1,clock=0,mode='home',lv=0,L=LEVELS[0],S=[],p=null,at=0,stars=[],drops=0,pull=null,aim={a:-1.0,f:.75,on:0},tw=0,parts=[],broke={},from=null,shake=0,ears=0,bgC=null,trail=[],hugT=0;
+let cw=0,ch=0,s=1,ox=0,oy=0,dpr=1,clock=0,mode='home',lv=0,L=LEVELS[0],S=[],p=null,at=0,stars=[],drops=0,pull=null,aim={a:-1.0,f:.75,on:0},tw=0,parts=[],broke={},from=null,shake=0,ears=0,bgC=null,trail=[],nut=0;
 let save={n:0,r:{}};try{const q=JSON.parse(localStorage.getItem('trunk-toss'));if(q&&q.r)save=q}catch(e){}
 const keep=()=>{try{localStorage.setItem('trunk-toss',JSON.stringify(save))}catch(e){}};
 const total=()=>Object.values(save.r).reduce((a,r)=>a+r.s,0);
@@ -120,7 +120,9 @@ const hz=n=>440*2**((n-69)/12);
 // Jingle Bells (James Lord Pierpont, 1857), as a soft kalimba: midi note, beats
 const JB=[76,1,76,1,76,2,76,1,76,1,76,2,76,1,79,1,72,1.5,74,.5,76,4,77,1,77,1,77,1.5,77,.5,77,1,76,1,76,1.5,76,.5],TUNE=[...JB,76,1,74,1,74,1,76,1,74,2,79,2,...JB,79,1,79,1,77,1,74,1,72,4];
 function song(){let i=0,t=ac.currentTime+.4;clearInterval(mus);mus=setInterval(()=>{if(ac.state!=='running')return;if(t<ac.currentTime)t=ac.currentTime+.1;while(t<ac.currentTime+.5){const n=TUNE[i],b=TUNE[i+1]*.36;note(hz(n-12),t,.9,.10);note(hz(n),t,.35,.035,'triangle');if(b>.4)note(hz(n<76?48:43),t,.7,.07);t+=b;i+=2;if(i>=TUNE.length){i=0;t+=5}}},120)}
-const SFX={toss(t){note(200,t,.25,.22,'triangle',720);note(620,t+.08,.12,.12,'sine',900);note(700,t+.22,.14,.12,'sine',1050)},
+const SFX={crunch(t){for(let i=0;i<5;i++)note(rnd(500,1100),t+i*.09,.05,.09,'square',160)},
+honk(t){for(const[a,d]of[[0,.09],[.13,.2]]){note(370,t+a,d,.07,'sawtooth',330);note(466,t+a,d,.05,'square',415)}},
+toss(t){note(200,t,.25,.22,'triangle',720);note(620,t+.08,.12,.12,'sine',900);note(700,t+.22,.14,.12,'sine',1050)},
 star(t){const b=[84,88,91][Math.max(0,stars.filter(q=>q.got).length-1)%3];note(hz(b),t,.6,.2);note(hz(b+12),t+.06,.5,.08)},
 toot(t){if(!ac)return;const o=ac.createOscillator(),f=ac.createBiquadFilter(),q=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(330,t);o.frequency.linearRampToValueAtTime(620,t+.14);o.frequency.linearRampToValueAtTime(700,t+.4);o.frequency.linearRampToValueAtTime(480,t+.55);f.type='bandpass';f.frequency.value=1100;f.Q.value=1.4;q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(.2,t+.05);q.gain.setValueAtTime(.2,t+.4);q.gain.linearRampToValueAtTime(0,t+.58);o.connect(f);f.connect(q);q.connect(mg);o.start(t);o.stop(t+.6)},
 grab(t){note(300,t,.12,.18,'triangle',420)},letgo(t){note(500,t,.16,.14,'sine',900)},leap(t){note(420,t,.22,.2,'triangle',1000)},leaf(t){note(900,t,.3,.1,'sine',500)},close(t){note(500,t,.15,.1,'sine',800)},
@@ -166,6 +168,36 @@ function elephant(c,x,y,d,o={}){const[k,dk,lt]=SKIN[o.c||0],tip=o.tip||{x:56,y:-
   if(o.hat){c.fillStyle='#d8293f';c.beginPath();c.moveTo(-17,-19);c.quadraticCurveTo(-10,-46,-26,-50);c.quadraticCurveTo(6,-56,13,-22);c.fill();E(c,-27,-48,6.500,undefined,'#fff8ec');c.strokeStyle='#fff8ec';c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(-17,-18);c.quadraticCurveTo(-2,-28,14,-21);c.stroke()}
   else for(const a of[-.4,0,.4])Ln(c,[-2+a*8,-24,-2+a*14,-32],2.200,dk);
   c.restore();c.restore()}
+
+/* ---------- the clown who rides the tossing elephant ----------
+   x,y = the seat on the elephant's back. pull 0..1 leans back while aiming; mood: '', 'whee', 'oops', 'joy' */
+function clown(c,x,y,d,o={}){const T=o.t||0,pl=o.pull||0,m=o.mood||'',up=m==='joy'||m==='whee',hop=m==='joy'?Math.abs(sin(T*8))*7:0,skin='#ffe3cf',suit='#ffd23f',dot='#e8394d',hair='#ff7a2f';
+  c.save();c.translate(x,y-hop);c.scale(d,1);c.rotate(-pl*.38+(m==='whee'?.18:0)+sin(T*2.2)*.02);
+  // far arm
+  const w=sin(T*14)*3;Ln(c,up?[6,-14,17,-20,19,-33+w]:m==='oops'?[6,-14,14,-18,8,-27]:[6,-14,16,-12,24-pl*9,-6],7,'#e0a91f');
+  // suit
+  E(c,0,-7,13,14,'#e0a91f');E(c,-.5,-8,12.500,13.500,suit);for(const[a,b]of[[-6,-12],[4,-4],[-5,0],[6,-13]])E(c,a,b,2.200,undefined,dot);
+  // ruffle
+  for(let i=0;i<7;i++)E(c,-12+i*4,-18+sin(i/6*Math.PI)*3,3.800,undefined,i%2?'#53b6c9':'#fff');
+  c.save();c.translate(0,-30);c.rotate(sin(T*2.2+1)*.04);
+  // hair, face, hat
+  for(const q of[-1,1])for(const[a,b,z]of[[13,-2,6.500],[15,4,5.500],[11,-8,5]])E(c,q*a,b,z,undefined,q<0&&b>0?'#e85f18':hair);
+  E(c,0,0,13,12.500,skin);
+  c.fillStyle='#1f94a8';c.beginPath();c.moveTo(-8,-10);c.lineTo(1,-29);c.lineTo(9,-9.500);c.quadraticCurveTo(0,-14,-8,-10);c.fill();E(c,1,-29,4,undefined,'#fff3d9');E(c,-1,-15,1.800,undefined,'#ffd23f');E(c,3.500,-18,1.600,undefined,'#ffd23f');
+  for(const q of[-1,1]){E(c,q*5+1,-3,3.800,4.600,'#fff');if(up)Ln(c,[q*5-1.500,-2,q*5+1,-5,q*5+3.500,-2],2,'#24141f');else{E(c,q*5+1.600,-2.600,2.200,2.800,'#24141f');E(c,q*5+2.300,-3.700,.8,undefined,'#fff')}E(c,q*9+.5,3.500,2.600,1.900,'#ff7f8a88')}
+  if(m==='oops')E(c,1,7.500,2.600,3,'#7a2434');else{c.fillStyle='#d8293f';c.beginPath();c.arc(1,4.500,up?6:4.800,.1,Math.PI-.1);c.fill();if(up)E(c,1,8.500,3,1.500,'#ff9db0')}
+  E(c,1.500,1.500,3.700,undefined,'#e8394d');E(c,.5,.3,1.100,undefined,'#fff9');
+  c.restore();
+  // near arm holds a brass horn, or both hands go up
+  if(up){Ln(c,[-7,-13,-18,-19,-19,-32-w],7,suit);E(c,-19,-34-w,4,undefined,'#fff')}else if(m==='oops'){Ln(c,[-7,-13,-15,-17,-9,-26],7,suit);E(c,-8,-27,4,undefined,'#fff')}else{Ln(c,[-7,-12,-9,-3,3,-3],7,suit);E(c,4,-3,4,undefined,'#fff')}
+  if(up)E(c,19,-35+w,4,undefined,'#fff');else if(m==='oops')E(c,8,-28,4,undefined,'#fff');else E(c,25-pl*9,-6,4,undefined,'#fff');
+  c.restore()}
+// near leg, drawn over the elephant so the clown sits astride
+const shoe=(c,x,y,d)=>{c.save();c.translate(x,y);c.scale(d,1);Ln(c,[2,3,7,10,3,19],8,'#ffd23f');E(c,7,23,9,5,'#a91c33');E(c,6.500,22,8.500,4.500,'#e8394d');E(c,3,20,3,1.200,'#fff9');c.restore()};
+
+const peanut=(c,x,y,a,z=1)=>{c.save();c.translate(x,y);c.rotate(a);c.scale(z,z);for(const[q,f]of[[1.500,'#9c6424'],[0,'#e3ab5c']]){E(c,-5,0,6+q,5.500+q,f);E(c,5,0,6.500+q,6+q,f)}Ln(c,[-7,-1,-4,1],1.300,'#b87c34');Ln(c,[3,-2,5,0],1.300,'#b87c34');Ln(c,[6,2,8,1],1.300,'#b87c34');E(c,-6,-3,2,1.200,'#ffe0a8');c.restore()};
+// the reward after a finished level: tossed at .35s, caught at 1.05s, eaten by 1.5s
+const NUT=[.35,1.05,1.5];
 
 /* ---------- baby primates ---------- */
 const FUR=[['#8a5632','#64391f','#f6cfa4'],['#a9adbb','#7d8194','#fbf7f2'],['#e0702d','#b44d1a','#f3c6a0'],['#474a60','#30324a','#8d8ba0'],['#f5a22f','#d67713','#a86a55']];
@@ -254,7 +286,7 @@ const rest=()=>hold(goalAt(L,at,clock));
 const vel=()=>{if(pull){const d=Math.hypot(pull.x,pull.y),f=clamp(d/130,0,1);return d<14?null:{x:-pull.x/d*f*VMAX,y:-pull.y/d*f*VMAX,f}}if(aim.on)return{x:cos(aim.a)*aim.f*VMAX,y:sin(aim.a)*aim.f*VMAX,f:aim.f};return null};
 function start(i){lv=i;L=LEVELS[i];S=solids(L);at=0;drops=0;broke={};stars=(STARS[i]?STARS[i].s:[]).map(q=>({x:q[0],y:q[1],got:0}));p=null;pull=null;aim.on=0;aim.a=L.e[0][2]>0?-1:-2.14;parts=[];trail=[];mode='aim';tw=0;$('win').hidden=true;$('help').hidden=true;bg();ui()}
 function home(){mode='home';p=null;pull=null;parts=[];$('win').hidden=true;$('help').hidden=true;bg();ui()}
-function toss(){const v=vel();pull=null;aim.on=0;if(!v||mode!=='aim')return;p=shot(L,at,v.x,v.y,clock);Object.assign(p.broke,broke);mode='fly';tw=0;trail=[];play('toss');ui()}
+function toss(){const v=vel();pull=null;aim.on=0;if(!v||mode!=='aim')return;p=shot(L,at,v.x,v.y,clock);Object.assign(p.broke,broke);mode='fly';tw=0;trail=[];play('toss');play('honk');ui()}
 function act(){const e=tap(L,p);if(e){play(e);if(e==='leap')puff(p.x,p.y+20,8,'#ffffffcc',90)}}
 function hit(e){
   if(e==='grab'||e==='knock'||e==='boing')if(e!=='knock'||clock-(p.kn||-1)>.12){p.kn=clock;play(e)}
@@ -263,7 +295,7 @@ function hit(e){
   if(e==='wet'&&Math.random()<.15)puff(p.x,p.y+14,1,'#d5f6ff',90);
   if(e==='drop'){mode='drop';tw=0;drops++;from={x:p.x,y:Math.min(p.y,GY-24)};puff(p.x,from.y+16,16,['#5cc48b','#3fa877','#ffd98a'],170,1);play('drop');broke={};ui()}
   if(e==='catch'){Object.assign(broke,p.broke);from={x:p.x,y:p.y};at=p.got;puff(p.x,p.y-10,10,['#ff5d7a','#ff9db0'],120,2);play('toot');tw=0;
-    if(at===L.e.length-1){mode='caught';play('win');puff(p.x,p.y,26,BULB,260,1);const n=stars.filter(q=>q.got).length,o=save.r[lv]||{s:0,p:0};save.r[lv]={s:Math.max(o.s,n),p:o.p||(n===3&&!drops?1:0)};save.n=Math.max(save.n,lv+1);keep()}else mode='relay';ui()}}
+    if(at===L.e.length-1){mode='caught';nut=0;play('win');puff(p.x,p.y,26,BULB,260,1);const n=stars.filter(q=>q.got).length,o=save.r[lv]||{s:0,p:0};save.r[lv]={s:Math.max(o.s,n),p:o.p||(n===3&&!drops?1:0)};save.n=Math.max(save.n,lv+1);keep()}else mode='relay';ui()}}
 function tick(){clock+=DT;tw+=DT;
   if(mode==='fly'){p.t=clock-DT;const ev=step(L,S,p);p.rot+=((p.on>=0?-p.th:clamp(p.vx/900,-.5,.5))-p.rot)*.08;
     for(const q of stars)if(!q.got&&Math.hypot(p.x-q.x,p.y-q.y)<starR(L)){q.got=1;puff(q.x,q.y,10,['#ffd23f','#fff0b0'],150);play('star');ui()}
@@ -271,13 +303,14 @@ function tick(){clock+=DT;tw+=DT;
     for(const e of ev){if(mode!=='fly')break;hit(e)}}
   else if(mode==='drop'&&tw>1.15){mode='aim';p=null;tw=0;ui()}
   else if(mode==='relay'&&tw>.35){mode='aim';p=null;tw=0;aim.a=L.e[at][2]>0?-1:-2.14;ui()}
-  else if(mode==='caught'&&tw>1.3){mode='win';panel()}
+  else if(mode==='caught'){if(!nut&&tw>NUT[0]){nut=1;play('leaf')}if(nut===1&&tw>NUT[2]){nut=2;play('crunch');const e=goalAt(L,L.e.length-2,clock);puff(e.x+e.d*42,e.y-44,9,['#e3ab5c','#b87c34','#ffe0a8'],80)}}
+  if(mode==='caught'&&tw>2.2){mode='win';panel()}
   for(const q of parts){q.x+=q.vx*DT;q.y+=q.vy*DT;q.vy+=(q.ty===2?-60:260)*DT;q.l-=DT;q.a+=3*DT}parts=parts.filter(q=>q.l>0);shake=Math.max(0,shake-DT)}
 
 /* ---------- drawing a frame ---------- */
 function draw(){g.setTransform(1,0,0,1,0,0);if(bgC)g.drawImage(bgC,0,0);const q=shake*10;g.setTransform(dpr*s,0,0,dpr*s,dpr*(ox+rnd(-q,q)),dpr*(oy+rnd(-q,q)));const l=-ox/s,r=(cw-ox)/s,top=-oy/s;
   if(mode==='home'){lights(g,l-10,top+20,210,Math.max(top+6,-30),26,Math.round((210-l)/26));lights(g,210,Math.max(top+6,-30),r+10,top+20,26,Math.round((r-210)/26));tree(g);
-    const j=save.n>=15;const small=(x,d,k,o,z)=>{g.save();g.translate(x,GY+4);g.scale(.78,.78);primate(g,k,-d*20,-94,{t:clock+z,pose:'joy',joy:j,z:.95});elephant(g,0,0,d,{...o,t:clock+z,joy:j,tip:{x:52,y:-74+sin(clock*2+z)*4}});g.restore()};small(42,1,0,{c:0,hat:1},0);small(378,-1,1,{c:1,s:'#1b8168'},1);primate(g,2,142,GY-24,{t:clock+3,z:.86,joy:j});primate(g,3,278,GY-24,{t:clock+4,z:.86});if(r>470)primate(g,4,452,GY-26,{t:clock+5});flies(l,r);return}
+    const j=save.n>=15;const small=(x,d,k,o,z)=>{g.save();g.translate(x,GY+4);g.scale(.78,.78);if(k)primate(g,k,-d*20,-94,{t:clock+z,pose:'joy',joy:j,z:.95});else clown(g,-30,-60,1,{t:clock,mood:j?'joy':''});elephant(g,0,0,d,{...o,t:clock+z,joy:j,tip:{x:52,y:-74+sin(clock*2+z)*4}});if(!k)shoe(g,-30,-60,1);g.restore()};small(42,1,0,{c:0,hat:1},0);small(378,-1,1,{c:1,s:'#1b8168'},1);primate(g,0,102,GY-20,{t:clock,z:.78,joy:j});primate(g,2,144,GY-24,{t:clock+3,z:.86,joy:j});primate(g,3,278,GY-24,{t:clock+4,z:.86});if(r>470)primate(g,4,452,GY-26,{t:clock+5});flies(l,r);return}
   const P=PAL[L.k];lights(g,0,Math.max(top+66,18),W,Math.max(top+66,18),20,14);
   (L.v||[]).forEach((v,i)=>vine(g,v,i));(L.b||[]).forEach(b=>branch(g,b,P));L.e.forEach((e,i)=>e[1]<GY&&branch(g,ledge(L,i),P,1));(L.w||[]).forEach((w,i)=>bamboo(g,w,i));(L.m||[]).forEach(m=>shroom(g,m));
   for(const j of L.j||[]){elephant(g,j[0]-52,j[1],1,{t:clock,c:2,s:'#ffd23f',tip:{x:52,y:-86}});spout(g,j)}
@@ -286,15 +319,20 @@ function draw(){g.setTransform(1,0,0,1,0,0);if(bgC)g.drawImage(bgC,0,0);const q=
   if(mode==='aim'&&v)arc(v.x,v.y,lv<3?.75:.6,'#fff');
   for(const t of stars){const b=calm?0:sin(clock*2.5+t.x)*3;if(t.got){star5(g,t.x,t.y,4,'#ffffff55');continue}E(g,t.x,t.y+b,23,undefined,'#ffe27a44');bell(g,t.x,t.y+b,14,0,calm?0:sin(clock*3+t.x)*.22)}
   if(mode==='fly')trail.forEach((t,i)=>E(g,t[0],t[1],1+i*.12,undefined,'#ffffff66'));
-  let hp=null;
-  L.e.forEach((e,i)=>{const G=goalAt(L,i,clock),last=i===L.e.length-1;let tip={x:56,y:-86},o={t:clock+i,c:i%2,hat:last,walk:last&&L.mv,s:last?'#1b8168':'#d8293f'};
+  let hp=null,nutAt=null;
+  L.e.forEach((e,i)=>{const G=goalAt(L,i,clock),last=i===L.e.length-1;let tip={x:56,y:-86},o={tip,t:clock+i,c:i%2,hat:last,walk:last&&L.mv,s:last?'#1b8168':'#d8293f'};
     const mine=i===at&&(mode==='aim'||mode==='relay'||mode==='caught'||mode==='win'||mode==='drop');
     if(i===at&&mode==='aim'&&v){const m=v.f*30/VMAX/v.f;tip.x-=v.x*m*e[2];tip.y-=v.y*m;o.flap=v.f*.5}
     if(i===at&&mode==='fly'&&tw<.35){const k=sin(tw/.35*Math.PI);tip.x+=k*12*Math.sign(p.vx||1)*e[2];tip.y-=k*18;o.flap=-k*.7}
     if(i>at&&mode==='fly'){const h=hold(G),D=Math.hypot(p.x-h.x,p.y-h.y);if(D<110){const k=(1-D/110)*.5;tip.x+=(p.x-h.x)*k*e[2];tip.y+=(p.y-h.y)*k}}
     if(i>at&&mode==='aim'){tip.y+=sin(clock*4)*4;tip.x+=cos(clock*4)*4}
     if(mine&&(mode==='caught'||mode==='win'||mode==='relay')){o.joy=1;tip.y-=Math.abs(sin(tw*7))*10*(mode==='relay'?0:1);o.flap=sin(tw*14)*.3}
-    elephant(g,G.x,G.y,e[2],o);if(mine)hp={x:G.x+tip.x*e[2],y:G.y+tip.y-13}});
+    const rider=i===Math.min(at,L.e.length-2),sx=G.x-e[2]*30,sy=G.y-60;
+    if(rider&&(mode==='caught'||mode==='win')){const z=mode==='win'?9:tw,k=clamp((z-NUT[1])/(NUT[2]-NUT[1]),0,1),back=clamp((z-NUT[2]-.15)/.3,0,1),m=k*(1-back);tip.x=lerp(56,40,m);tip.y=lerp(-86,-46,m)-(z<NUT[1]?6:0);o.joy=k>0;
+      const hx=G.x-e[2]*11,hy=G.y-98,cx=G.x+tip.x*e[2],cy=G.y+tip.y-6,u=clamp((z-NUT[0])/(NUT[1]-NUT[0]),0,1);if(k<1)nutAt=[lerp(hx,cx,u),lerp(hy,cy,u)-sin(u*Math.PI)*48,u*7]}
+    if(rider)clown(g,sx,sy,e[2],{t:clock,pull:mode==='aim'&&v?v.f:0,mood:mode==='fly'?(tw<.9||p.on>=0?'whee':''):mode==='drop'&&tw<.8?'oops':mode==='caught'||mode==='win'||mode==='relay'?'joy':''});
+    elephant(g,G.x,G.y,e[2],o);if(rider)shoe(g,sx,sy,e[2]);if(mine)hp={x:G.x+tip.x*e[2],y:G.y+tip.y-13}});
+  if(nutAt)peanut(g,...nutAt,1.05);
   if(mode==='fly'){if(p.glide)parasol(p);if(p.on>=0){const c=cos(p.th),n=sin(p.th);primate(g,L.k,p.x+n*28,p.y+c*28+4,{t:clock,pose:'hang',rot:-p.th})}else primate(g,L.k,p.x,p.y-4,{t:clock,pose:p.glide?'hang':'fly',rot:p.rot});
     if(p.y<top-10){g.fillStyle='#fff';g.beginPath();g.moveTo(p.x,top+62);g.lineTo(p.x-9,top+78);g.lineTo(p.x+9,top+78);g.fill()}}
   else if(mode==='drop'){const h=hp;if(tw<.55)primate(g,L.k,from.x,from.y-4,{t:clock,dizzy:1,pose:'sit',rot:sin(tw*18)*.15});else{const t=clamp((tw-.55)/.55,0,1);primate(g,L.k,lerp(from.x,h.x,t),lerp(from.y,h.y,t)-sin(t*Math.PI)*60,{t:clock,pose:'joy',joy:1})}}
