@@ -4,8 +4,15 @@ rules:
   # Files here don't start with "---".
   document-start: disable
 
-  # Everything is sorted by name.
-  key-ordering: enable
+  # Everything is sorted, except for the main parts of a workflow and the name
+  # of a step, which comes first. tests/workflows.test.js checks those.
+  key-ordering:
+    ignored-keys:
+      - ^env$
+      - ^jobs$
+      - ^name$
+      - ^on$
+      - ^permissions$
 
   # GitHub's own setting is called "on", which YAML can read as "true".
   truthy:

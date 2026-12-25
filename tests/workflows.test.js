@@ -1,6 +1,7 @@
 /**
- * @fileoverview Checks the style of the steps in the GitHub workflows: a blank
- * line between them, and a full sentence as the title of each.
+ * @fileoverview Checks the style of the GitHub workflows: the order of their
+ * main parts, a blank line between steps, and a full sentence as the title of
+ * each step.
  */
 
 import assert from 'node:assert/strict';
@@ -9,8 +10,14 @@ import {test} from 'node:test';
 
 const WORKFLOWS = new URL('../.github/workflows/', import.meta.url);
 
-/** A title that starts with a capital letter and ends with punctuation. */
-const SENTENCE = /^(["']?)[A-Z].*[.!?]\1$/;
+/** The order of the main parts of a workflow. */
+const MAIN_PARTS = ['name', 'on', 'permissions', 'env', 'jobs'];
+
+/**
+ * A step that starts with its title: a capital letter first, and punctuation
+ * at the end.
+ */
+const SENTENCE_TITLE = /^\s*- name: (["']?)[A-Z].*[.!?]\1$/;
 
 /**
  * Finds the first line of every step.
@@ -48,27 +55,6 @@ function hasRoomAbove(lines, step) {
   return !lines[above].trim() || /^\s*steps:\s*$/.test(lines[above]);
 }
 
-/**
- * Finds the title of a step. Its fields are sorted, so any line can hold it.
- * @param {!Array<string>} lines
- * @param {number} step
- * @return {string} The title, or an empty text if there is none.
- */
-function getTitle(lines, step) {
-  const fieldIndent = lines[step].indexOf('- ') + 2;
-  for (let index = step; index < lines.length; index++) {
-    const indent = lines[index].search(/\S/);
-    if (index > step && indent >= 0 && indent < fieldIndent) {
-      break;
-    }
-    const field = lines[index].slice(fieldIndent);
-    if (field.startsWith('name: ')) {
-      return field.slice('name: '.length).trim();
-    }
-  }
-  return '';
-}
-
 for (const file of readdirSync(WORKFLOWS)) {
   if (!/\.ya?ml$/.test(file)) {
     continue;
@@ -76,6 +62,12 @@ for (const file of readdirSync(WORKFLOWS)) {
   const text = readFileSync(new URL(file, WORKFLOWS), 'utf8');
   const lines = text.split(/\r?\n/);
   const steps = findSteps(lines);
+
+  test(`${file} has its main parts in order`, () => {
+    const parts = lines.map((line) => line.match(/^([\w-]+):/)?.[1])
+                      .filter((part) => part);
+    assert.deepEqual(parts, MAIN_PARTS.filter((part) => parts.includes(part)));
+  });
 
   test(`${file} has a blank line between steps`, () => {
     for (const step of steps) {
@@ -87,8 +79,8 @@ for (const file of readdirSync(WORKFLOWS)) {
   test(`${file} has a sentence as the title of each step`, () => {
     for (const step of steps) {
       assert.match(
-          getTitle(lines, step), SENTENCE,
-          `Give the step at line ${step + 1} a name that is a full sentence`);
+          lines[step], SENTENCE_TITLE,
+          `Start line ${step + 1} with a name that is a full sentence`);
     }
   });
 }

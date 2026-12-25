@@ -1,3 +1,12 @@
+name: Lint YAML
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
 env:
   ACTIONLINT_VERSION: 1.7.12.25
   UV_VERSION: 0.14.0
@@ -19,20 +28,11 @@ jobs:
       - name: Check the style of the YAML files with yamllint.
         run: uvx "yamllint@$YAMLLINT_VERSION" --strict .
 
-      - if: ${{ !cancelled() }}
-        name: Look for mistakes with actionlint.
+      - name: Look for mistakes with actionlint.
+        if: ${{ !cancelled() }}
         run: uvx --from "actionlint-py==$ACTIONLINT_VERSION" actionlint -color
 
-      - if: ${{ !cancelled() }}
-        name: Look for security problems with zizmor.
+      - name: Look for security problems with zizmor.
+        if: ${{ !cancelled() }}
         run: uvx "zizmor@$ZIZMOR_VERSION" --offline .
     timeout-minutes: 5
-
-name: Lint YAML
-
-on:
-  pull_request:
-  push:
-
-permissions:
-  contents: read
