@@ -35,11 +35,10 @@ GitHub runs the tests and the linters on every push. It uses the linter versions
 - Put `name` first wherever it appears, and sort the other fields after it.
 - Write the name of each step as a full sentence with punctuation, such as "Check out the repository."
 - Leave a blank line between steps.
-- Keep the versions of tools in the `env` block, not in the steps. GitHub doesn't allow variables in `uses:`, so the versions of actions stay there.
+- Keep the versions of tools in the `env` block, not in the steps. GitHub doesn't allow variables in `uses:`, so the hashes and versions of actions stay there.
 - Run Python tools with uv.
-- Fix every action to an exact commit. `.github/workflows/actions.lock` does this, so write the full version in `uses:`, such as `actions/checkout@v7.0.1`.
-- Never edit `actions.lock` by hand. After adding or changing an action, or adding or renaming a workflow, run [`gh actions-lock`](https://github.com/github/gh-actions-lock) and commit the result. Otherwise the workflow fails to start.
-- Dependabot updates the actions. Update the versions in `env` by hand.
+- Pin every action to a full commit hash, with its version in a comment, such as `uses: actions/checkout@<hash>  # v7.0.1`. zizmor checks this.
+- Dependabot updates the hashes and versions of the actions. Update the versions in `env` by hand.
 
 `tests/workflows.test.js` checks the order of the main parts, the step names, and the blank lines.
 

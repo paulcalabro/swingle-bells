@@ -16,6 +16,10 @@ rules:
       - ^on$
       - ^permissions$
 
+  # The commit hashes of actions make long lines.
+  line-length:
+    max: 120
+
   # GitHub's own setting is called "on", which YAML can read as "true".
   truthy:
     check-keys: false
