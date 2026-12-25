@@ -9,7 +9,21 @@ A silly Christmas jungle game: baby elephants fling baby primates through the tr
 
 **Play:** https://swinglebells.christmas
 
-Pull back anywhere and let go to toss. Tap in the air to let go of vines or use a special move.
+<p>
+  <img src="assets/images/title-screen.jpg" width="49%" alt="The title screen: a Christmas tree with a level on each bauble, elephants and primates in Christmas hats around it, and Santa flying above.">
+  <img src="assets/images/level.jpg" width="49%" alt="A level: a baby lemur flies from one elephant to the next, past golden bells.">
+</p>
+
+## How to play
+
+Get the baby to the elephant under the arrow, and ring the golden bells on the way.
+
+| | Mouse or touch | Keyboard |
+| --- | --- | --- |
+| Aim | Pull back anywhere | Left and right arrows for the angle, up and down for the power |
+| Toss | Let go | Space |
+| Let go of a vine, or use a special move | Click or tap while the baby is in the air | Space |
+| Go back to the tree | The tree button | Escape |
 
 ## Files
 
@@ -21,6 +35,7 @@ Pull back anywhere and let go to toss. Tap in the air to let go of vines or use 
   - `settings.js` holds choices that both the gameplay and the drawing follow, such as how much it snows
   - `progress.js` keeps the player's progress in the browser, and carries over progress from version 1.0.2 and earlier
 - `assets/audio/music.mp3`: the music
+- `assets/images/`: the screenshots in this README
 - `tests/`: the tests
 - `AGENTS.md`: the rules for working in this repo, for people and AI coding tools. `CLAUDE.md` points Claude Code to it
 
