@@ -16,9 +16,14 @@ Pull back anywhere and let go to toss. Tap in the air to let go of vines or use 
   - `state.js` holds the state of play. Only `gameplay.js` changes it, and everything else reads it
   - `progress.js` keeps the player's progress in the browser, and carries over progress from version 1.0.2 and earlier
 - `assets/audio/music.mp3`: the music
+- `tests/`: the tests
 
 There is no build step. The code follows Google's [HTML/CSS](https://google.github.io/styleguide/htmlcssguide.html) and [JavaScript](https://google.github.io/styleguide/jsguide.html) style guides.
 
 ## Running it locally
 
 Browsers only load JavaScript modules from a web server, so opening `index.html` directly does not work. Serve the folder instead, for example with `python -m http.server`, and open http://localhost:8000.
+
+## Testing
+
+Run `npm test`. It needs [Node.js](https://nodejs.org) 20 or later, and nothing to install. The tests check the physics, that every level can be finished with all three bells, and that saved progress is kept.

@@ -1,0 +1,8 @@
+{
+  "name": "swingle-bells",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
