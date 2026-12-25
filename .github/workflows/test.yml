@@ -16,4 +16,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm test
+      - name: Run the tests
+        run: >
+          npm test --
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=./tests/summary-reporter.js
+          --test-reporter-destination="$GITHUB_STEP_SUMMARY"
