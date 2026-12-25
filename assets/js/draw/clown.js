@@ -175,7 +175,8 @@ export function drawClown(ctx, x, y, facing, options = {}) {
 }
 
 /**
- * Draws the near leg over the elephant, so that the clown sits astride.
+ * Draws the near leg over the elephant, so that the clown sits astride. It
+ * starts inside the suit, so that it stays joined when the clown leans or hops.
  * @param {!CanvasRenderingContext2D} ctx
  * @param {number} x
  * @param {number} y
@@ -185,10 +186,20 @@ export function drawClownLeg(ctx, x, y, facing) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(facing, 1);
-  strokeLine(ctx, [2, 3, 7, 10, 3, 19], 8, '#ffd23f');
-  fillEllipse(ctx, 7, 23, 9, 5, '#a91c33');
-  fillEllipse(ctx, 6.5, 22, 8.5, 4.5, '#e8394d');
-  fillEllipse(ctx, 3, 20, 3, 1.2, '#fff9');
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-20, -3, 40, 40);
+  ctx.clip();
+  strokeLine(ctx, [-2, -5, 6, 4, 0, 19], 13, '#e0a91f');
+  ctx.restore();
+  strokeLine(ctx, [-2, -5, 6, 4, 0, 19], 10.5, '#ffd23f');
+  fillCircle(ctx, 1.5, 5, 2, '#e8394d');
+  fillEllipse(ctx, 5, 25, 9.5, 5.5, '#a91c33');
+  fillEllipse(ctx, 4.5, 24, 9, 5, '#e8394d');
+  fillEllipse(ctx, 8, 22, 3, 1.2, '#fff9');
+  for (let i = 0; i < 3; i++) {
+    fillCircle(ctx, -5 + i * 5, 18.5, 3.2, i % 2 ? '#53b6c9' : '#fff');
+  }
   ctx.restore();
 }
 
