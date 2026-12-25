@@ -33,6 +33,6 @@ A second workflow, "Lint YAML", checks every YAML file, including the workflows,
 
 The versions of Node.js, uv, and the linters are in the `env` block of each workflow. Dependabot doesn't update those, so change them by hand.
 
-`.github/workflows/actions.lock` fixes the exact commit of each action that the workflows use. After adding, removing, or updating an action, or adding a workflow, run [`gh actions-lock`](https://github.com/github/gh-actions-lock) and commit the result. Don't edit the file by hand.
+`.github/workflows/actions.lock` fixes the exact commit of each action that the workflows use. After changing an action by hand, or adding or renaming a workflow, run [`gh actions-lock`](https://github.com/github/gh-actions-lock) and commit the result. Don't edit the file by hand.
 
 Dependabot looks for new versions of the actions every week, once they are at least 7 days old. It opens a pull request that updates the workflows and the lockfile together.
