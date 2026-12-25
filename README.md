@@ -29,7 +29,9 @@ Get the baby to the elephant under the arrow, and ring the golden bells on the w
 
 - `index.html`: the page
 - `assets/css/style.css`: the styling
-- `assets/js/`: the game, in JavaScript modules. `main.js` starts it, and `draw/` holds everything that draws
+- `assets/js/`: the game, in JavaScript modules. `main.js` starts it, and `draw/` holds everything that draws. Each file says at the top what it does
+  - `levels.js` holds the 15 levels
+  - `physics.js` holds the rules for flying, swinging, and catching
   - `state.js` holds the state of play. Only `gameplay.js` changes it, and everything else reads it
   - `aiming.js` works out the toss that the player is aiming
   - `settings.js` holds choices that both the gameplay and the drawing follow, such as how much it snows
