@@ -277,6 +277,32 @@ function blower(c,x,y,z,joy){const b=beatNow(),i=calm||joy?6:Math.floor(b)%8,u=c
   else if(i===6){const k=calm?1:Math.min(1,u*4),q=calm?0:sin(clock*14)*.08,ty=lerp(-35,-58,k);pup(c,9,ty,1,-.25*k+q);Ln(c,[11,-26,22,-28,20,ty+17],6.500,'#5db9e0');E(c,20,ty+17,4.300,undefined,'#fff');Ln(c,[-11,-26,-20,-28,-19,-42],6.500,'#5db9e0');E(c,-19,-43,4.300,undefined,'#fff')}
   else{const a=u*13,px=9+u*20+sin(a)*13,py=-58-u*62+cos(a)*9;for(let q=1;q<6;q++){const v=Math.max(0,u-q*.045),e=v*13;E(c,9+v*20+sin(e)*13,-58-v*62+cos(e)*9,3-q*.4,undefined,'#ffffff88')}pup(c,px,py,Math.max(.12,1-u*.95),a);for(const e of[-1,1]){Ln(c,[e*11,-26,e*21,-30,e*18,-44],6.500,'#5db9e0');E(c,e*18,-45,4.300,undefined,'#fff')}}
   c.restore()}
+// the drummer: a baby elephant with a stick in each front foot and one in its trunk.
+// The hits are the ones in music.mp3, in sixteenths of a bar; while the beat rests it just ticks the cymbal.
+const SNARE=[4,9,12,15],KICK=[0,7,10],HAT=[0,2,4,6,8,10,12,14],TICK=[0,4,8,12];
+function drummer(c,x,y,z,joy){const b=beatNow(),k16=(b*4)%16,bar=Math.floor(b/4)%32,live=musT==null||(bar>=8&&bar<24),
+  gap=a=>Math.min(...a.map(q=>{const d=((k16-q)%16+16)%16;return Math.min(d,16-d)})),since=a=>Math.min(...a.map(q=>((k16-q)%16+16)%16)),up=a=>calm?.4:Math.min(1,gap(a)/1.6),
+  sn=live?up(SNARE):.55,ht=up(live?HAT:TICK)*.8,cr=live?up([0]):1,thump=live&&!calm?Math.max(0,1-since(KICK)/1.8):0,shake=calm?0:Math.max(0,1-since(live?HAT:TICK)/2)*sin(k16*9)*.12,crash=live&&!calm?Math.max(0,1-since([0])/5)*sin(k16*7)*.22:0,nod=calm?0:Math.abs(sin(b*Math.PI))*2.2,[f,dk,lt]=SKIN[2],flap=thump*3;
+  c.save();c.translate(x,y);c.scale(z,z);
+  // crash cymbal behind
+  Ln(c,[36,0,45,-62],2.200,'#8a8499');c.save();c.translate(45,-64);c.rotate(-.18+crash);E(c,0,0,14,3.200,'#c98a1c');E(c,0,-.9,13.500,2.600,'#ffd23f');E(c,0,-2.300,3,1.600,'#fff0b0');c.restore();
+  // elephant
+  c.save();c.translate(0,-nod);E(c,0,-20,17,17,dk);E(c,0,-21,16,16,f);
+  for(const q of[-1,1]){E(c,q*(20+flap),-43,13,16,dk,q*.15);E(c,q*(20+flap),-44,12.200,15.200,f,q*.15);E(c,q*(20+flap),-43,8,10.500,'#f4a9b8',q*.15)}
+  E(c,0,-43,18,17,dk);E(c,0,-44,17.500,16.300,f);E(c,-5,-51,7,4,lt+'aa',-.3);
+  for(const q of[-1,1]){if(joy||thump>.75)Ln(c,[q*7-3,-45,q*7,-48.500,q*7+3,-45],2.200,'#2a1a38');else{E(c,q*7,-46,2.900,3.600,'#2a1a38');E(c,q*7+1,-47.300,1.100,undefined,'#fff')}E(c,q*12,-39,3.200,2.200,'#ff8fa377')}
+  xmas(c,0,-57,13,GRN);
+  // trunk swings up to the crash on the first beat of each bar
+  const tx=lerp(29,21,cr),ty=lerp(-61,-72,cr);c.lineCap='round';for(const[w,col]of[[8.500,dk],[6.500,f]]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(0,-39);c.bezierCurveTo(1,-24,20,-26,20,-40);c.quadraticCurveTo(20,-50,tx,ty);c.stroke()}
+  Ln(c,[tx-4,ty+1,lerp(41,35,cr),lerp(-65.5,-87,cr)],2.600,'#fff3d9');c.restore();
+  // drums
+  for(const q of[-1,1])Ln(c,[q*13,-3,q*18,1],2.200,'#8a8499');E(c,0,-12,15+thump,14.500+thump,'#a91c33');E(c,0,-12,13.600+thump,13.100+thump,'#ffd23f');E(c,0,-12,12+thump,11.600+thump,'#fff8ec');star5(c,0,-12,5.500+thump*1.500,'#d8293f');
+  c.save();c.translate(-6,0);Ln(c,[-24,-10,-28,1],2,'#8a8499');Ln(c,[-24,-10,-19,1],2,'#8a8499');c.fillStyle='#d8293f';c.fillRect(-34,-20,20,10);E(c,-24,-10,10,2.600,'#a91c33');E(c,-24,-20,10,2.800,'#ffd23f');E(c,-24,-20.300,8.600,2.100,'#fff8ec');c.restore();
+  Ln(c,[30,1,30,-23],2,'#8a8499');c.save();c.translate(30,-24);c.rotate(shake);E(c,0,1.600,9.500,2.200,'#c98a1c');E(c,0,0,9.500,2.200,'#ffd23f');c.restore();
+  // front feet with sticks
+  const foot=(q,hx,hy,ex,ey)=>{Ln(c,[q*12,-28-nod,hx,hy],8.500,dk);Ln(c,[q*12,-28.500-nod,hx,hy-.5],6.500,f);Ln(c,[hx-q*2,hy+1,ex,ey],2.600,'#fff3d9');E(c,ex,ey,1.700,undefined,'#fff');for(const e of[-1.800,1.800])E(c,hx+e,hy+2.200,1.200,1,'#fff6e8')};
+  foot(-1,-20,lerp(-28,-39,sn),lerp(-32,-35,sn),lerp(-21.500,-53,sn));foot(1,20,lerp(-30,-36,ht),lerp(32,35,ht),lerp(-25.500,-45,ht));
+  c.restore()}
 // one player: v violin, b double bass, p piano, j sleigh bells
 function player(c,w,x,y,z,joy){const b=beatNow(),bow=sin(b*Math.PI),nod=calm?0:Math.abs(sin(b*Math.PI))*1.800,k={v:1,b:3,p:2,j:4}[w];c.save();c.translate(x,y);c.scale(z,z);
   if(w==='p'){primate(c,k,0,-30-nod,{t:clock,joy,pose:'sit'});c.fillStyle='#2b2030';c.beginPath();c.roundRect(-30,-26,60,27,4);c.fill();c.fillStyle='#4b394f';c.fillRect(-30,-26,60,5);c.fillStyle='#fffaf0';c.fillRect(-26,-20,52,6);for(let i=0;i<9;i++){c.fillStyle='#2b2030';c.fillRect(-22+i*5.500,-20,2.200,3.500)}star5(c,0,-6,4,'#ffd23f');for(const q of[-1,1])E(c,q*12,-22-Math.max(0,sin(b*Math.PI*2+q*1.6))*5,4.600,undefined,'#f3c6a0')}
@@ -286,8 +312,8 @@ function player(c,w,x,y,z,joy){const b=beatNow(),bow=sin(b*Math.PI),nod=calm?0:M
     if(w==='j'){const q=sin(b*Math.PI*2)*5;for(const e of[-1,1]){Ln(c,[e*9,-18,e*17,-26,e*18,-36+q*e],5,'#d67713');bell(c,e*18,-44+q*e,7,0,q*e*.06)}}}
   c.restore()}
 function orchestra(l,r){const y=Math.min((ch-oy)/s-5,GY+84),joy=mode==='caught'||mode==='win'||mode==='home'&&save.n>=15;
-  if(l<-265){const z=Math.min(1.35,(-l-95)/215),x=l+44*z;player(g,'p',x+104*z,y-36*z,.85*z,joy);player(g,'b',x+178*z,y-10*z,.85*z,joy);blower(g,x+146*z,y-44*z,.88*z,joy);player(g,'v',x+138*z,y+1,.8*z,joy);player(g,'j',x+68*z,y+1,.74*z,joy);maestro(g,x,y,1.15*z,{joy})}
-  else{player(g,'b',r-24,y-2,.72,joy);player(g,'v',r-60,y,.72,joy);blower(g,l+90,y,.68,joy);maestro(g,l+28,y,.82,{joy})}}
+  if(l<-265){const z=Math.min(1.3,(-l-95)/238),x=l+44*z;player(g,'p',x+88*z,y-38*z,.82*z,joy);blower(g,x+134*z,y-42*z,.86*z,joy);drummer(g,x+200*z,y-16*z,.95*z,joy);player(g,'b',x+154*z,y-6*z,.8*z,joy);player(g,'v',x+111*z,y+1,.78*z,joy);player(g,'j',x+66*z,y+1,.72*z,joy);maestro(g,x,y,1.15*z,{joy})}
+  else{drummer(g,r-56,y-1,.62,joy);player(g,'b',r-19,y,.62,joy);player(g,'v',r-88,y,.6,joy);blower(g,l+90,y,.68,joy);maestro(g,l+28,y,.82,{joy})}}
 
 /* ---------- scenery ---------- */
 const PAL=[['#1f94a8','#8fd6bd','#ffe9ac','#8bcbaa','#4aa283','#1f7560','#0f4d45','#fff6cf',.30],['#e8653f','#ffa552','#ffe28f','#eaa05c','#c0693f','#7f4238','#4a2734','#fff1b8',.42],['#6d3580','#d95f7c','#ffb27a','#b9587c','#81406f','#542b5c','#331a42','#ffe0a3',.52],['#33296b','#7b4694','#e2799a','#6b478c','#4a3476','#30245a','#1d1740','#ffd9e0',.34],['#0b2440','#14506a','#3a9088','#1d6470','#144a5b','#0c3344','#07202f','#f4fbe9',.20]];
