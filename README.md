@@ -1,5 +1,8 @@
 # Swingle Bells
 
+[![Tests](https://github.com/paulcalabro/swingle-bells/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/paulcalabro/swingle-bells/actions/workflows/test.yml?query=branch%3Amain)
+[![Lint YAML](https://github.com/paulcalabro/swingle-bells/actions/workflows/lint-workflows.yml/badge.svg?branch=main)](https://github.com/paulcalabro/swingle-bells/actions/workflows/lint-workflows.yml?query=branch%3Amain)
+
 Powered by peanuts and poor judgement.
 
 A silly Christmas jungle game: baby elephants fling baby primates through the trees to light up a Christmas tree.
