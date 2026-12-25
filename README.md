@@ -29,3 +29,5 @@ Browsers only load JavaScript modules from a web server, so opening `index.html`
 Run `npm test`. It needs [Node.js](https://nodejs.org) 20 or later, and nothing to install. The tests check the physics, that every level can be finished with all three bells, that saved progress is kept, and that the workflow files have a blank line between steps and a full sentence as the title of each. GitHub also runs them on every push, and shows the results on the summary page of the run.
 
 A second workflow checks the workflow files themselves, with [actionlint](https://github.com/rhysd/actionlint) and [zizmor](https://github.com/zizmorcore/zizmor).
+
+`.github/workflows/actions.lock` fixes the exact commit of each action that the workflows use. After adding, removing, or updating an action, or adding a workflow, run [`gh actions-lock`](https://github.com/github/gh-actions-lock) and commit the result. Don't edit the file by hand.
